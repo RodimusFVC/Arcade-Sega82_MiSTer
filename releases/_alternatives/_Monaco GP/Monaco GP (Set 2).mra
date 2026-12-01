@@ -1,0 +1,90 @@
+<misterromdescription>
+    <name>Monaco GP (Set 2)</name>
+    <region>World</region>
+    <homebrew>no</homebrew>
+    <bootleg>no</bootleg>
+    <version></version>
+    <alternative></alternative>
+    <platform></platform>
+    <series>Monaco GP</series>
+    <year>1980</year>
+    <manufacturer>Sega</manufacturer>
+    <category>Driving</category>
+
+    <setname>monacogpa</setname>
+    <parent>monacogp</parent>
+    <mameversion>0289</mameversion>
+    <rbf>Sega82</rbf>
+    <about></about>
+
+    <resolution>15kHz</resolution>
+    <rotation>vertical (cw)</rotation>
+    <flip>yes</flip>
+
+    <players>2 (alternating)</players>
+    <joystick>8-way</joystick>
+    <special_controls></special_controls>
+    <num_buttons>2</num_buttons>
+    <buttons names="Accelerate,Gear Shift,-,-,Coin,Start 1P,Start 2P,Pause,-,-,-" default="A,B,Select,Start,R,L"/>
+
+    <switches default="FB">
+        <dip name="Coinage" bits="0" ids="1 Coin 1 Play,1 Coin 2 Plays" values="1,0"/>
+        <dip name="Game Time" bits="1,2" ids="80 s,90 s,100 s,109 s"/>
+    </switches>
+
+    <!-- Index 0: ROM -->
+    <rom index="0" md5="none" zip="monacogpa.zip|monacogp.zip">
+        <part crc="7a66ed4c" name="prb-01.ic59"/>
+        <part repeat="0x200">00</part>
+        <part crc="5d7a8f12" name="prb-02.ic65"/>
+        <part repeat="0x200">00</part>
+        <part crc="ff31eb01" name="prb-04.ic71"/>
+        <part repeat="0x200">00</part>
+        <part crc="8ffdc2f0" name="prb-13.ic77"/>
+        <part repeat="0x200">00</part>
+        <part crc="dde29dea" name="prb-03.ic84"/>
+        <part repeat="0x200">00</part>
+        <part crc="8ec80107" name="prb-14.ic98" offset="0x200" length="0x200"/>
+        <part repeat="0x200">00</part>
+        <part crc="8ec80107" name="prb-14.ic98" offset="0x0" length="0x200"/>
+        <part repeat="0x200">00</part>
+        <part crc="6b8ad9bc" name="prb-15.ic111"/>
+        <part repeat="0x200">00</part>
+        <part crc="6acfa0da" name="prm39.ic105"/>
+        <part repeat="0x3E0">00</part>
+        <part crc="82dd0a0f" name="prm38.ic115"/>
+        <part repeat="0x3E0">00</part>
+        <part crc="719c5ca4" name="prb-16.ic17" offset="0x200" length="0x200"/>
+        <part repeat="0x200">00</part>
+        <part crc="719c5ca4" name="prb-16.ic17" offset="0x0" length="0x200"/>
+        <part repeat="0x200">00</part>
+        <part crc="058e53cf" name="prb-10.ic30"/>
+        <part repeat="0x200">00</part>
+        <part crc="e8ba0794" name="prb-11.ic51"/>
+        <part repeat="0x200">00</part>
+        <part crc="d50641d9" name="prb-05.ic64"/>
+        <part repeat="0x200">00</part>
+        <part crc="ecc5d1a2" name="prb-08.ic99"/>
+        <part repeat="0x200">00</part>
+        <part crc="986eda32" name="prb-07.ic106"/>
+        <part repeat="0x200">00</part>
+        <part crc="8ebd50bb" name="prb-06.ic113"/>
+        <part repeat="0x200">00</part>
+        <part crc="ddd9004e" name="prb-09.ic120"/>
+        <part repeat="0x200">00</part>
+        <part crc="87d12d57" name="prm40.ic21"/>
+    </rom>
+
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            04 90 00 00 FF FB FF FF FF FF 80 00 80 80 80 80
+            11 16 05 06 15 13 00 00 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        </part>
+    </rom>
+
+    <remark>Monaco GP (Set 2) (Sega)</remark>
+    <mratimestamp>20261030000000</mratimestamp>
+</misterromdescription>

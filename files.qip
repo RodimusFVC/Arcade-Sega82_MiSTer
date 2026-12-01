@@ -1,0 +1,39 @@
+set_global_assignment -name VHDL_INPUT_VERSION VHDL_2008
+
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/chip_pool_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/ram_pool_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE Arcade-Sega82.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mister_custom/pll_switch.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/sega82_dispatcher.sv
+
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/rodimus/t80sv/t80sv_all.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/rodimus/t80sv/t80sv_fleet.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/rodimus/t48sv/t48sv_all.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/rodimus/t48sv/t48sv_mcs48_pool.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/rodimus/sn76489sv/sn76489sv.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/rodimus/sn76477/sn76477.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/rodimus/dsnd_engine/dsnd_engine.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/rodimus/sega_decrypt/sega_decrypt.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/rodimus/i8279/i8279.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/testcard/testcard_board.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/zaxxon/usb/usb_timer.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/zaxxon/usb/usb_noise.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/zaxxon/usb/usb_filter.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/zaxxon/usb/sega_usb_rom.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/zaxxon/zaxxon_board.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/stactics/stactics_board.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/turbo/turbo_board.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/monacogp/monacogp_board.sv
+
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/art/artwork.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/art/art_resample.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/art/png_decode.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/art/inflate.sv
+
+set_global_assignment -name VERILOG_FILE rtl/mister_custom/pause.v
+set_global_assignment -name VERILOG_FILE rtl/mister_custom/hiscore.v
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/mister_custom/controllers.sv
+
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/ram_rom/dpram_dc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/ram_rom/ddr_rom.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/ram_rom/ddr_arb.sv

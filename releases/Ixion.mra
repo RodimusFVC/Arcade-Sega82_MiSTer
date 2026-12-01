@@ -1,0 +1,80 @@
+<misterromdescription>
+    <name>Ixion</name>
+    <region>World</region>
+    <homebrew>no</homebrew>
+    <bootleg>no</bootleg>
+    <version></version>
+    <alternative></alternative>
+    <platform></platform>
+    <series>Ixion</series>
+    <year>1983</year>
+    <manufacturer>Sega</manufacturer>
+    <category>Maze</category>
+
+    <setname>ixion</setname>
+    <parent>ixion</parent>
+    <mameversion>0289</mameversion>
+    <rbf>Sega82</rbf>
+    <about></about>
+
+    <resolution>15kHz</resolution>
+    <rotation>vertical (ccw)</rotation>
+    <flip>yes</flip>
+
+    <players>2 (alternating)</players>
+    <joystick>8-way</joystick>
+    <special_controls></special_controls>
+    <num_buttons>1</num_buttons>
+    <buttons names="Fire,-,-,-,Coin,Start 1P,Start 2P,Pause,-,-,-" default="A,Select,Start,R,L"/>
+
+    <switches default="B4,1B">
+        <dip name="Bonus Life" bits="0,1" ids="40000,60000,80000,100000"/>
+        <dip name="Lives" bits="2,3" ids="2,3,4,5"/>
+        <dip name="Difficulty" bits="4,6" ids="Easiest,Easier,Easy,Normal,Medium,Hard,Harder,Hardest"/>
+        <dip name="Demo Sounds" bits="7" ids="Off,On"/>
+        <dip name="Coin B" bits="8,10" ids="4C/1C,3C/1C,2C/1C,1C/1C,1C/2C,1C/3C,1C/4C,1C/5C"/>
+        <dip name="Coin A" bits="11,13" ids="4C/1C,3C/1C,2C/1C,1C/1C,1C/2C,1C/3C,1C/4C,1C/5C"/>
+        <dip name="Free Play" bits="15" ids="Off,On"/>
+    </switches>
+
+    <!-- Index 0: ROM -->
+    <rom index="0" md5="none" zip="ixion.zip">
+        <part crc="3a3fbfe7" name="1945a.u77"/>
+        <part crc="f2cb1b53" name="1946a.u78"/>
+        <part crc="d2421e92" name="1947a.u79"/>
+        <part repeat="0x6000">00</part>
+        <part crc="c717ddc7" name="1939a.u68"/>
+        <part crc="ec4bb3ad" name="1940a.u69"/>
+        <part repeat="0x3000">00</part>
+        <part crc="f447aac5" name="1937d.u27"/>
+        <part crc="17f48640" name="1938b.u28"/>
+        <part crc="78636ec6" name="1955b.u29"/>
+        <part repeat="0x1000">00</part>
+        <part crc="ffb9b03d" name="1952a.u113"/>
+        <part crc="db743f1b" name="1951a.u112"/>
+        <part crc="c2de178a" name="1950a.u111"/>
+        <part repeat="0x4000">00</part>
+        <part crc="7a7fcbbe" name="1948a.u91"/>
+        <part crc="6b626ea7" name="1953a.u90"/>
+        <part crc="e7722d09" name="1949a.u93"/>
+        <part crc="a970f5ff" name="1954a.u92"/>
+        <part crc="3a8e6f74" name="1942a.u98"/>
+        <part crc="a5d0d97e" name="1941a.u72"/>
+        <part repeat="0xE00">00</part>
+        <part crc="88215098" name="1944a.u51"/>
+        <part crc="77e5a1f0" name="1943a.u50"/>
+    </rom>
+
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            01 10 00 B0 00 00 00 F8 B4 1B 80 80 80 80 00 01
+            00 00 00 00 00 00 00 00 04 03 01 02 05 00 00 00
+            00 00 13 14 00 00 00 00 11 12 16 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        </part>
+    </rom>
+
+    <remark>Ixion (Prototype) (Sega)</remark>
+    <mratimestamp>20261030000000</mratimestamp>
+</misterromdescription>

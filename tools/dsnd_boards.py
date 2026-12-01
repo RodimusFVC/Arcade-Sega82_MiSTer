@@ -1,0 +1,71 @@
+"""dsnd_boards.py - Sega82 discrete sound boards as dsnd_engine programs (rtl/rodimus/dsnd_engine, MRA index 5).
+
+BOARDS maps a MAME machine config name to a function returning a finished dsnd.Board, or a list of up to three (a
+board too big for one engine's 410-unit budget, split across dsnd_0 / dsnd_1 / dsnd_2; each sums its share into the output).
+gen_mra.py emits the programs through the master dsnd_program() hook as MRA index 5 (sent after index 1): engine n's
+program at n x 8 KB. Assembler = master tools/dsnd.py.
+Engines: dsnd_0 / dsnd_1 / dsnd_2, TICK 1014, 410 budget units. FS = the machine's clock set / 1014 (CLOCK: zaxxon
+48.66 MHz = 47988.2 Hz, turbo 39.936 MHz = 39384.6 Hz); set before each machine's programs are built. Zaxxon / congo
+use OUT only (mono); turbo uses OUT / OUTR (cockpit stereo).
+Sources (zaxxon board): byte 0 / 1 / 2 = Zaxxon sound 8255 ports A / B / C; congo: byte 0 / 1 = the sound 8255 ports
+B / C; turbo board: byte 0 / 1 / 2 = 8255 #2 ports A / B / C, byte 3 = sound PROM PR-1279 data, byte 4 bit 7 = DIP
+SW3:4 (dsnd_turbo.py). Bytes 5-7 = 0 (the master's OSD volume / Game Audio sources are not wired).
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "/Work/Projects/RodimusCoresMaster_MiSTer/tools")
+import dsnd                                                 # noqa: E402
+
+dsnd.set_fs(48660000 / 1014)                                # before any board module imports dsnd
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import dsnd_zaxxon                                          # noqa: E402
+import dsnd_congo                                           # noqa: E402
+import dsnd_turbo                                           # noqa: E402
+
+BOARDS = {
+    # Zaxxon sound (834-0214 IC Board A sheets 11-12): Zaxxon, Zaxxon (Japan) / Jackson, Super Zaxxon, Future Spy
+    "zaxxon": dsnd_zaxxon.zaxxon,
+    "szaxxon": dsnd_zaxxon.zaxxon,
+    "szaxxone": dsnd_zaxxon.zaxxon,
+    "futspye": dsnd_zaxxon.zaxxon,
+    # Congo Bongo Sound Board 834-5168 sheet 2 drums: Congo Bongo (both stacks), Tip Top
+    "congo": dsnd_congo.congo,
+    # Turbo Sound Board 834-0123 (D-1 .. D-11): Turbo (all sets)
+    "turbo": dsnd_turbo.turbo,
+}
+CLOCK = {"turbo": dsnd_turbo.CLOCK}                         # clock set per machine (default zaxxon 48.66 MHz)
+TICK = 1014
+
+
+SLOT = 8192                                                 # bytes per engine program (13-bit prog_addr)
+ENGINES = 3
+
+
+def programs(machine):
+    """the machine's finished Boards (one per engine), or []"""
+    f = BOARDS.get(machine)
+    if not f:
+        return []
+    dsnd.set_fs(CLOCK.get(machine, 48660000) / TICK)
+    p = f()
+    p = p if isinstance(p, list) else [p]
+    assert len(p) <= ENGINES, f"{machine}: {len(p)} programs, {ENGINES} engines"
+    return p
+
+
+def program(machine):
+    """MRA index 5 bytes for a machine (engine n's program at n x SLOT), or None"""
+    out = b""
+    for i, b in enumerate(programs(machine)):
+        out += bytes(i * SLOT - len(out)) + b.binary()
+    return out or None
+
+
+if __name__ == "__main__":                                  # dsnd_boards.py [machine out_prefix]: engine n -> <prefix>_<n>.bin
+    if len(sys.argv) > 2:
+        for i, b in enumerate(programs(sys.argv[1])):
+            Path(f"{sys.argv[2]}_{i}.bin").write_bytes(b.binary())
+    for m in BOARDS:
+        for i, b in enumerate(programs(m)):
+            print(f"{m:10s} engine {i}  words {len(b.code):4d}  worst units {b.worst_path():3d}  registers {len(b.regs):3d}")

@@ -1,0 +1,109 @@
+<misterromdescription>
+    <name>Turbo (Encrypted, Program 1363-1365 Rev B)</name>
+    <region>World</region>
+    <homebrew>no</homebrew>
+    <bootleg>no</bootleg>
+    <version></version>
+    <alternative></alternative>
+    <platform></platform>
+    <series>Turbo</series>
+    <year>1981</year>
+    <manufacturer>Sega</manufacturer>
+    <category>Maze</category>
+
+    <setname>turboc</setname>
+    <parent>turbo</parent>
+    <mameversion>0289</mameversion>
+    <rbf>Sega82</rbf>
+    <about></about>
+
+    <resolution>15kHz</resolution>
+    <rotation>vertical (ccw)</rotation>
+    <flip>yes</flip>
+
+    <players>2 (alternating)</players>
+    <joystick>8-way</joystick>
+    <special_controls></special_controls>
+    <num_buttons>3</num_buttons>
+    <buttons names="Accelerate,-,Gear Shift,-,Coin,Start 1P,Start 2P,Pause,-,-,-" default="A,X,Select,Start,R,L"/>
+
+    <switches default="FB,FF,30">
+        <dip name="Max Lives During Extended Play" bits="0,1" ids="2,3,4,5"/>
+        <dip name="Game Time" bits="2" ids="Fixed (55 sec),Adjustable" values="1,0"/>
+        <dip name="Difficulty" bits="3" ids="Easy,Hard" values="1,0"/>
+        <dip name="Collisions" bits="4" ids="Off (Cheat),On"/>
+        <dip name="Initial Entry" bits="5" ids="Off,On"/>
+        <dip name="Unknown" bits="6" ids="Off,On" values="1,0"/>
+        <dip name="Unknown" bits="7" ids="Off,On" values="1,0"/>
+        <dip name="Game Time" bits="8,9" ids="60 seconds,70 seconds,80 seconds,90 seconds"/>
+        <dip name="Coin B" bits="10,12" ids="4C/1C,3C/1C,2C/1C,1C/1C,1C/1C,1C/2C,1C/3C,1C/6C" values="6,5,4,0,7,1,2,3"/>
+        <dip name="Coin A" bits="13,15" ids="4C/1C,3C/1C,2C/1C,1C/1C,1C/1C,1C/2C,1C/3C,1C/6C" values="6,5,4,0,7,1,2,3"/>
+        <dip name="Unknown" bits="20" ids="Off,On" values="1,0"/>
+        <dip name="Unknown" bits="21" ids="Off,On" values="1,0"/>
+        <dip name="Tachometer" bits="22" ids="Analog (Meter),Digital (LED)" values="1,0"/>
+        <dip name="Sound System" bits="23" ids="Upright,Cockpit" values="1,0"/>
+    </switches>
+
+    <!-- Index 0: ROM -->
+    <rom index="0" md5="none" zip="turboc.zip|turbo.zip">
+        <part repeat="0xC000">00</part>
+        <part crc="17f67424" name="epr-1244.cpu-ic111"/>
+        <part crc="2ba0b46b" name="epr-1245.cpu-ic122"/>
+        <part repeat="0x3000">00</part>
+        <part crc="f7f28149" name="epr-1363_t5b.ic76"/>
+        <part crc="6a341693" name="epr-1364_t5a.ic89"/>
+        <part crc="3b6b0dc8" name="epr-1365_t5a.ic103"/>
+        <part crc="65b5d44b" name="epr-1125.cpu-ic1"/>
+        <part crc="685ace1b" name="epr-1126.cpu-ic2"/>
+        <part crc="9233c9ca" name="epr-1127.cpu-ic13"/>
+        <part crc="d94fd83f" name="epr-1238.cpu-ic14"/>
+        <part crc="4c41124f" name="epr-1239.cpu-ic27"/>
+        <part crc="371d6282" name="epr-1240.cpu-ic28"/>
+        <part crc="1109358a" name="epr-1241.cpu-ic41"/>
+        <part crc="04866769" name="epr-1242.cpu-ic42"/>
+        <part crc="29854c48" name="epr-1243.cpu-ic74"/>
+        <part repeat="0x5800">00</part>
+        <part crc="78aded46" name="pr-1114.prom-ic13"/>
+        <part crc="5394092c" name="pr-1115.prom-ic18"/>
+        <part crc="3956767d" name="pr-1116.prom-ic20"/>
+        <part crc="f06d9907" name="pr-1117.prom-ic21"/>
+        <part repeat="0x80">00</part>
+        <part crc="07324cfd" name="pr-1118.cpu-ic99"/>
+        <part crc="57ebd4bc" name="pr-1119.cpu-ic50"/>
+        <part crc="8dd4c8a8" name="pr-1120.cpu-ic62"/>
+        <part crc="7692f497" name="pr-1121.prom-ic29"/>
+        <part crc="1a86ce70" name="pr-1122.prom-ic11"/>
+        <part crc="02d2cb52" name="pr-1123.prom-ic12"/>
+        <part crc="b369a6ae" name="pr-1279.sound-ic40"/>
+        <part repeat="0x1EFE0">00</part>
+        <part crc="555bfe9a" name="epr-1246.prom-ic84" offset="0x0" length="0x2000"/>
+        <part crc="555bfe9a" name="epr-1246.prom-ic84" offset="0x0" length="0x2000"/>
+        <part crc="c8c5e4d5" name="epr-1247.prom-ic86" offset="0x0" length="0x2000"/>
+        <part crc="c8c5e4d5" name="epr-1247.prom-ic86" offset="0x0" length="0x2000"/>
+        <part crc="82fe5b94" name="epr-1248.prom-ic88" offset="0x0" length="0x2000"/>
+        <part crc="82fe5b94" name="epr-1248.prom-ic88" offset="0x0" length="0x2000"/>
+        <part crc="e258e009" name="epr-1249.prom-ic90"/>
+        <part crc="aee6e05e" name="epr-1250.prom-ic108"/>
+        <part crc="292573de" name="epr-1251.prom-ic92"/>
+        <part crc="aee6e05e" name="epr-1252.prom-ic110"/>
+        <part crc="92783626" name="epr-1253.prom-ic94"/>
+        <part crc="aee6e05e" name="epr-1254.prom-ic112"/>
+        <part crc="485dcef9" name="epr-1255.prom-ic32"/>
+        <part crc="aee6e05e" name="epr-1256.prom-ic47"/>
+        <part crc="4ca984ce" name="epr-1257.prom-ic34"/>
+        <part crc="aee6e05e" name="epr-1258.prom-ic49"/>
+    </rom>
+
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            02 10 02 00 F8 FB FF 30 FF FF 80 00 01 02 80 80
+            00 00 07 13 16 16 12 11 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        </part>
+    </rom>
+
+    <remark>Turbo (Encrypted, Program 1363-1365 Rev B) (Sega)</remark>
+    <mratimestamp>20261030000000</mratimestamp>
+</misterromdescription>

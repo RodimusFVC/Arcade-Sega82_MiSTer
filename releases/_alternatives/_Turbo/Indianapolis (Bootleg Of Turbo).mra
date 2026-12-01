@@ -1,0 +1,106 @@
+<misterromdescription>
+    <name>Indianapolis (Bootleg Of Turbo)</name>
+    <region>World</region>
+    <homebrew>no</homebrew>
+    <bootleg>yes</bootleg>
+    <version></version>
+    <alternative></alternative>
+    <platform></platform>
+    <series>Turbo</series>
+    <year>1981</year>
+    <manufacturer>bootleg</manufacturer>
+    <category>Maze</category>
+
+    <setname>turbobl</setname>
+    <parent>turbo</parent>
+    <mameversion>0289</mameversion>
+    <rbf>Sega82</rbf>
+    <about></about>
+
+    <resolution>15kHz</resolution>
+    <rotation>vertical (ccw)</rotation>
+    <flip>yes</flip>
+
+    <players>2 (alternating)</players>
+    <joystick>8-way</joystick>
+    <special_controls></special_controls>
+    <num_buttons>3</num_buttons>
+    <buttons names="Accelerate,-,Gear Shift,-,Coin,Start 1P,Start 2P,Pause,-,-,-" default="A,X,Select,Start,R,L"/>
+
+    <switches default="FB,FF,30">
+        <dip name="Max Lives During Extended Play" bits="0,1" ids="2,3,4,5"/>
+        <dip name="Game Time" bits="2" ids="Fixed (55 sec),Adjustable" values="1,0"/>
+        <dip name="Difficulty" bits="3" ids="Easy,Hard" values="1,0"/>
+        <dip name="Collisions" bits="4" ids="Off (Cheat),On"/>
+        <dip name="Initial Entry" bits="5" ids="Off,On"/>
+        <dip name="Unknown" bits="6" ids="Off,On" values="1,0"/>
+        <dip name="Unknown" bits="7" ids="Off,On" values="1,0"/>
+        <dip name="Game Time" bits="8,9" ids="60 seconds,70 seconds,80 seconds,90 seconds"/>
+        <dip name="Coin B" bits="10,12" ids="4C/1C,3C/1C,2C/1C,1C/1C,1C/1C,1C/2C,1C/3C,1C/6C" values="6,5,4,0,7,1,2,3"/>
+        <dip name="Coin A" bits="13,15" ids="4C/1C,3C/1C,2C/1C,1C/1C,1C/1C,1C/2C,1C/3C,1C/6C" values="6,5,4,0,7,1,2,3"/>
+        <dip name="Unknown" bits="20" ids="Off,On" values="1,0"/>
+        <dip name="Unknown" bits="21" ids="Off,On" values="1,0"/>
+        <dip name="Tachometer" bits="22" ids="Analog (Meter),Digital (LED)" values="1,0"/>
+        <dip name="Sound System" bits="23" ids="Upright,Cockpit" values="1,0"/>
+    </switches>
+
+    <!-- Index 0: ROM -->
+    <rom index="0" md5="none" zip="turbobl.zip|turbo.zip">
+        <part crc="eb2fd7a2" name="ic90.bin"/>
+        <part repeat="0xBF00">00</part>
+        <part crc="fab3899b" name="ic111.bin"/>
+        <part crc="e5fab290" name="ic122.bin"/>
+        <part repeat="0x3000">00</part>
+        <part crc="c208373b" name="ic76.bin"/>
+        <part crc="93ebc86a" name="ic89.bin"/>
+        <part crc="71876f74" name="ic103.bin"/>
+        <part crc="c2f649a6" name="ic1.bin"/>
+        <part crc="fefcf3be" name="ic13.bin"/>
+        <part crc="83195ee5" name="ic27.bin"/>
+        <part crc="3158a549" name="ic41.bin"/>
+        <part crc="29854c48" name="ic74.bin"/>
+        <part repeat="0x5800">00</part>
+        <part crc="78aded46" name="74s288.ic13"/>
+        <part crc="172d0835" name="74s288.ic18"/>
+        <part crc="3956767d" name="74s288.ic20"/>
+        <part crc="f06d9907" name="74s288.ic21"/>
+        <part repeat="0x80">00</part>
+        <part crc="59f36e1c" name="ic99.bin"/>
+        <part crc="57ebd4bc" name="pr-1119.cpu-ic50"/>
+        <part crc="8dd4c8a8" name="pr-1120.cpu-ic62"/>
+        <part crc="7692f497" name="pr-1121.prom-ic29"/>
+        <part crc="1a86ce70" name="pr-1122.prom-ic11"/>
+        <part crc="02d2cb52" name="pr-1123.prom-ic12"/>
+        <part crc="b369a6ae" name="pr-1279.sound-ic40"/>
+        <part repeat="0x1EFE0">00</part>
+        <part crc="555bfe9a" name="a-ic84.bin" offset="0x0" length="0x2000"/>
+        <part crc="555bfe9a" name="a-ic84.bin" offset="0x0" length="0x2000"/>
+        <part crc="82fe5b94" name="b-ic86.bin" offset="0x0" length="0x2000"/>
+        <part crc="82fe5b94" name="b-ic86.bin" offset="0x0" length="0x2000"/>
+        <part crc="95182020" name="c-ic88.bin" offset="0x0" length="0x2000"/>
+        <part crc="95182020" name="c-ic88.bin" offset="0x0" length="0x2000"/>
+        <part crc="0e857f82" name="e-ic90.bin"/>
+        <part crc="aee6e05e" name="d-ic99.bin"/>
+        <part crc="292573de" name="g-ic92.bin"/>
+        <part crc="aee6e05e" name="f-ic100.bin"/>
+        <part crc="92783626" name="k-ic94.bin"/>
+        <part crc="aee6e05e" name="h-ic101.bin"/>
+        <part crc="485dcef9" name="p-ic32.bin"/>
+        <part crc="aee6e05e" name="n-ic47.bin"/>
+        <part crc="4ca984ce" name="m-ic34.bin"/>
+        <part crc="aee6e05e" name="l-ic49.bin"/>
+    </rom>
+
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            02 10 00 00 F8 FB FF 30 FF FF 80 00 01 02 80 80
+            00 00 07 13 16 16 12 11 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        </part>
+    </rom>
+
+    <remark>Indianapolis (Bootleg Of Turbo)</remark>
+    <mratimestamp>20261030000000</mratimestamp>
+</misterromdescription>
