@@ -47,7 +47,8 @@ module sega82_dispatcher
     input  logic [15:0] hs_address,
     input  logic  [7:0] hs_data_in,
     output logic  [7:0] hs_data_out,
-    input  logic        hs_write
+    input  logic        hs_write,
+    input  logic        hs_access          // the hiscore module is reading / writing game RAM (CPU paused)
 );
 
 wire is_tc  = variant == 8'd0;
@@ -55,6 +56,8 @@ wire is_zax = variant == 8'd1;
 wire is_trb = variant == 8'd2;
 wire is_stx = variant == 8'd3;
 wire is_mgp = variant == 8'd4;
+wire is_br  = variant == 8'd5;
+wire is_sr  = variant == 8'd6;
 
 /////////////////////////////  Shared CPU / sound chip pool  /////////////////////////////
 
@@ -115,7 +118,8 @@ assign sn76489_0_o.ready = sn76489_0_ready;
 assign sn76489_1_o.sound = sn76489_1_sound;
 assign sn76489_1_o.ready = sn76489_1_ready;
 
-// sn76477_0: SN76477 (part values as per-sample steps): stactics sound board IC13
+// sn76477_0: SN76477 (part values as per-sample steps): reserved for the stactics sound board IC13, which is modelled in
+// dsnd_2 instead (its output feeds a dsnd MB4391); held in reset
 chip_pool_pkg::sn76477_i_t sn76477_0_i;
 chip_pool_pkg::sn76477_o_t sn76477_0_o;
 logic [31:0] sn76477_0_vout;
@@ -153,7 +157,8 @@ i8279 i8279_0
 
 // dsnd_0 / dsnd_1 / dsnd_2: discrete sound engines (programs = MRA index 5, engine n at n x 8 KB; TICK 1014:
 // 47.99 kHz at 48.66 MHz, 39.38 kHz at the turbo clock set 39.936 MHz): zaxxon (all three), congo drums, turbo (all
-// three, stereo). An engine plays only once its own program slot was
+// three, stereo), buckrog (all three, mono), subroc3d (all three, stereo), stactics
+// (all three, mono; 45.76 kHz at its 46.40544 MHz set). An engine plays only once its own program slot was
 // written (ds_on).
 chip_pool_pkg::dsnd_i_t dsnd_0_i, dsnd_1_i, dsnd_2_i;
 chip_pool_pkg::dsnd_o_t dsnd_0_o, dsnd_1_o, dsnd_2_o;
@@ -360,14 +365,18 @@ assign rom_d2[4] = ck_g2[7];
 //   4       4K     congo sound RAM 2K / USB 1K    buckrog sub CPU RAM 2K               video RAM page F 4K
 //   5       512    sprite line buffer 2 x 256     sprite level 0 line cache 2 x 128    -
 //   6-12    256    -                              sprite level 1-7 line caches 2 x 128 -
-//   monacogp: block 0 = score table (256 x 4 BCD digits, the score board's 5101 RAMs).  buckrog bitmap RAM (57344 x 1): not built yet, goes in this pool.
-localparam int RAM_BLOCKS = 13;                                 // zaxxon / stactics / monacogp use 0-5, turbo 0-12
+//   13      8K     -                              buckrog star bitmap 224 x 256 x 1 (bit-packed, 7K)   subroc3d mirror line buffer
+//   stactics: 13 = the sound board's MN3005 delay line (2048 x 16 bit, port A).
+//   subroc3d: 0 scratch 2K, 1 fix page 2K, 2 sprite position 1K, 3 sprite RAM 1K, 5-12 as turbo, 13 line buffer (2 x 512).
+//   buckrog: 0 scratch 2K, 1 fix page 2K, 2 sprite position 1K, 3 sprite RAM 1K, 4 sub CPU RAM 2K, 5-12 as turbo, 13.
+//   monacogp: block 0 = score table (256 x 4 BCD digits, the score board's 5101 RAMs).
+localparam int RAM_BLOCKS = 14;                                 // zaxxon / monacogp use 0-5, stactics 0-4 + 13, turbo 0-12, buckrog 0-13
 
 ram_pool_pkg::pram_i_t [RAM_BLOCKS-1:0] pool_i;
 ram_pool_pkg::pram_o_t [RAM_BLOCKS-1:0] pool_o;
 
 function automatic int ram_aw(input int n);
-    ram_aw = (n == 5) ? 9 : (n > 5) ? 8 : 12;
+    ram_aw = (n == 13) ? 13 : (n == 5) ? 9 : (n > 5) ? 8 : 12;
 endfunction
 
 genvar pn;
@@ -461,8 +470,8 @@ zaxxon_board zaxxon
 // turbo board (variant 2): z80sed_0, z80sed_1, dsnd_0, dsnd_1, dsnd_2
 chip_pool_pkg::z80sed_i_t  trb_z80sed_0_i, trb_z80sed_1_i;
 chip_pool_pkg::dsnd_i_t    trb_dsnd_0_i, trb_dsnd_1_i, trb_dsnd_2_i;
-logic        trb_spr_req;
-logic [24:0] trb_spr_addr;
+logic        trb_spr_req, br_spr_req, sr_spr_req;
+logic [24:0] trb_spr_addr, br_spr_addr, sr_spr_addr;
 ram_pool_pkg::pram_i_t [RAM_BLOCKS-1:0] trb_pr_i;
 logic [ROM_BANKS-1:0][ROM_AWMAX-1:0] trb_rom_a, trb_rom_a2;
 logic        trb_ce, trb_hs, trb_vs, trb_hb, trb_vb;
@@ -486,18 +495,76 @@ turbo_board turbo
     .h_adj(h_adj), .v_adj(v_adj),
     .video_r(trb_r), .video_g(trb_g), .video_b(trb_b), .video_hs(trb_hs), .video_vs(trb_vs),
     .video_hblank(trb_hb), .video_vblank(trb_vb), .audio(trb_audio), .audio_r(trb_audio_r),
-    .hs_address(hs_address), .hs_data_in(hs_data_in), .hs_data_out(trb_hs_d), .hs_write(hs_write),
-    .pr_i(trb_pr_i), .pr_o(pool_o)
+    .hs_address(hs_address), .hs_data_in(hs_data_in), .hs_data_out(trb_hs_d), .hs_write(hs_write), .hs_access(hs_access),
+    .pr_i(trb_pr_i[12:0]), .pr_o(pool_o[12:0])
 );
 assign trb_z80sed_1_i = '0;
+assign trb_pr_i[RAM_BLOCKS-1:13] = '0;
 assign trb_rom_a[ROM_BANKS-1:14]  = '0;
 assign trb_rom_a2[ROM_BANKS-1:14] = '0;
-assign spr_req  = is_trb & trb_spr_req;
-assign spr_addr = trb_spr_addr;
+assign spr_req  = (is_trb & trb_spr_req) | (is_br & br_spr_req) | (is_sr & sr_spr_req);
+assign spr_addr = is_br ? br_spr_addr : is_sr ? sr_spr_addr : trb_spr_addr;
 
-// stactics board (variant 3): t8080se_0, sn76477_0
+// buckrog board (variant 5, turbo clock set): z80sed_0, z80sed_1, sega_decrypt_0 (buckrog / zoom909 315-5014)
+chip_pool_pkg::z80sed_i_t       br_z80sed_0_i, br_z80sed_1_i;
+chip_pool_pkg::i8279_i_t        br_i8279_0_i;
+chip_pool_pkg::sega_decrypt_i_t br_sega_decrypt_0_i;
+chip_pool_pkg::dsnd_i_t         br_dsnd_0_i, br_dsnd_1_i, br_dsnd_2_i;
+ram_pool_pkg::pram_i_t [RAM_BLOCKS-1:0] br_pr_i;
+logic [ROM_BANKS-1:0][ROM_AWMAX-1:0] br_rom_a, br_rom_a2;
+logic        br_ce, br_hs, br_vs, br_hb, br_vb;
+logic  [7:0] br_r, br_g, br_b, br_hs_d;
+logic signed [15:0] br_audio;
+buckrog_board buckrog
+(
+    .clk(clk), .reset(reset | ~is_br), .pause(pause), .ce_pix(br_ce), .in_ports(in_ports), .dial(dial),
+    .flags2(game_flags2),
+    .z80sed_0_i(br_z80sed_0_i), .z80sed_0_o(z80sed_0_o), .z80sed_1_i(br_z80sed_1_i), .z80sed_1_o(z80sed_1_o),
+    .i8279_0_i(br_i8279_0_i), .i8279_0_o(i8279_0_o),
+    .sega_decrypt_0_i(br_sega_decrypt_0_i), .sega_decrypt_0_o(sega_decrypt_0_o),
+    .dsnd_0_i(br_dsnd_0_i), .dsnd_0_o(dsnd_0_o), .dsnd_1_i(br_dsnd_1_i), .dsnd_1_o(dsnd_1_o),
+    .dsnd_2_i(br_dsnd_2_i), .dsnd_2_o(dsnd_2_o),
+    .rom_a(br_rom_a[13:0]), .rom_d(rom_d[13:0]), .rom_a2(br_rom_a2[13:0]), .rom_d2(rom_d2[13:0]),
+    .spr_req(br_spr_req), .spr_addr(br_spr_addr), .spr_q(spr_q), .spr_rdy(spr_rdy),
+    .h_adj(h_adj), .v_adj(v_adj),
+    .video_r(br_r), .video_g(br_g), .video_b(br_b), .video_hs(br_hs), .video_vs(br_vs),
+    .video_hblank(br_hb), .video_vblank(br_vb), .audio(br_audio),
+    .hs_address(hs_address), .hs_data_in(hs_data_in), .hs_data_out(br_hs_d), .hs_write(hs_write), .hs_access(hs_access),
+    .pr_i(br_pr_i[13:0]), .pr_o(pool_o[13:0])
+);
+assign br_rom_a[ROM_BANKS-1:14]  = '0;
+assign br_rom_a2[ROM_BANKS-1:14] = '0;
+
+// subroc3d board (variant 6, turbo clock set): z80sed_0, i8279_0, dsnd_0-2
+chip_pool_pkg::z80sed_i_t       sr_z80sed_0_i;
+chip_pool_pkg::i8279_i_t        sr_i8279_0_i;
+chip_pool_pkg::dsnd_i_t         sr_dsnd_0_i, sr_dsnd_1_i, sr_dsnd_2_i;
+ram_pool_pkg::pram_i_t [RAM_BLOCKS-1:0] sr_pr_i;
+logic [ROM_BANKS-1:0][ROM_AWMAX-1:0] sr_rom_a, sr_rom_a2;
+logic        sr_ce, sr_hs, sr_vs, sr_hb, sr_vb;
+logic  [7:0] sr_r, sr_g, sr_b, sr_hs_d;
+logic signed [15:0] sr_audio, sr_audio_r;
+subroc_board subroc
+(
+    .clk(clk), .reset(reset | ~is_sr), .pause(pause), .ce_pix(sr_ce), .in_ports(in_ports),
+    .z80sed_0_i(sr_z80sed_0_i), .z80sed_0_o(z80sed_0_o), .i8279_0_i(sr_i8279_0_i), .i8279_0_o(i8279_0_o),
+    .dsnd_0_i(sr_dsnd_0_i), .dsnd_0_o(dsnd_0_o), .dsnd_1_i(sr_dsnd_1_i), .dsnd_1_o(dsnd_1_o),
+    .dsnd_2_i(sr_dsnd_2_i), .dsnd_2_o(dsnd_2_o),
+    .rom_a(sr_rom_a[13:0]), .rom_d(rom_d[13:0]), .rom_a2(sr_rom_a2[13:0]), .rom_d2(rom_d2[13:0]),
+    .spr_req(sr_spr_req), .spr_addr(sr_spr_addr), .spr_q(spr_q), .spr_rdy(spr_rdy),
+    .h_adj(h_adj), .v_adj(v_adj),
+    .video_r(sr_r), .video_g(sr_g), .video_b(sr_b), .video_hs(sr_hs), .video_vs(sr_vs),
+    .video_hblank(sr_hb), .video_vblank(sr_vb), .audio(sr_audio), .audio_r(sr_audio_r),
+    .hs_address(hs_address), .hs_data_in(hs_data_in), .hs_data_out(sr_hs_d), .hs_write(hs_write), .hs_access(hs_access),
+    .pr_i(sr_pr_i[13:0]), .pr_o(pool_o[13:0])
+);
+assign sr_rom_a[ROM_BANKS-1:14]  = '0;
+assign sr_rom_a2[ROM_BANKS-1:14] = '0;
+
+// stactics board (variant 3): t8080se_0, sn76477_0 (held in reset: IC13 is in dsnd_2), dsnd_0-2; RAM blocks 0-4 + 13
 chip_pool_pkg::t8080se_i_t stx_t8080se_0_i;
 chip_pool_pkg::sn76477_i_t stx_sn76477_0_i;
+chip_pool_pkg::dsnd_i_t    stx_dsnd_0_i, stx_dsnd_1_i, stx_dsnd_2_i;
 ram_pool_pkg::pram_i_t [RAM_BLOCKS-1:0] stx_pr_i;
 logic [ROM_BANKS-1:0][ROM_AWMAX-1:0] stx_rom_a, stx_rom_a2;
 logic        stx_ce, stx_hs, stx_vs, stx_hb, stx_vb;
@@ -508,12 +575,14 @@ stactics_board stactics
 (
     .clk(clk), .reset(reset | ~is_stx), .pause(pause), .ce_pix(stx_ce), .in_ports(in_ports),
     .t8080se_0_i(stx_t8080se_0_i), .t8080se_0_o(t8080se_0_o), .sn76477_0_i(stx_sn76477_0_i),
+    .dsnd_0_i(stx_dsnd_0_i), .dsnd_0_o(dsnd_0_o), .dsnd_1_i(stx_dsnd_1_i), .dsnd_1_o(dsnd_1_o),
+    .dsnd_2_i(stx_dsnd_2_i), .dsnd_2_o(dsnd_2_o),
     .rom_a(stx_rom_a[4:0]), .rom_d(rom_d[4:0]), .rom_a2(stx_rom_a2[4:0]),
     .crt_flip(crt_flip), .h_adj(h_adj), .v_adj(v_adj),
     .video_r(stx_r), .video_g(stx_g), .video_b(stx_b), .video_hs(stx_hs), .video_vs(stx_vs),
     .video_hblank(stx_hb), .video_vblank(stx_vb), .audio(stx_audio),
-    .hs_data_out(stx_hs_d),
-    .pr_i(stx_pr_i[5:0]), .pr_o(pool_o[5:0])
+    .hs_address(hs_address), .hs_data_in(hs_data_in), .hs_data_out(stx_hs_d), .hs_write(hs_write), .hs_access(hs_access),
+    .pr_i(stx_pr_i[13:0]), .pr_o(pool_o[13:0])
 );
 
 // monacogp board (variant 4): TTL board, no pooled chip; ROM blocks 0 and 14-26, RAM pool block 0 (score table)
@@ -536,20 +605,22 @@ monacogp_board monacogp
     .pr_i(mgp_pr_i[5:0]), .pr_o(pool_o[5:0])
 );
 
-assign z80sed_0_i  = is_zax ? zax_z80sed_0_i : is_trb ? trb_z80sed_0_i : '0;
-assign z80sed_1_i  = is_zax ? zax_z80sed_1_i : is_trb ? trb_z80sed_1_i : '0;
+assign z80sed_0_i  = is_zax ? zax_z80sed_0_i : is_trb ? trb_z80sed_0_i : is_br ? br_z80sed_0_i : is_sr ? sr_z80sed_0_i : '0;
+assign z80sed_1_i  = is_zax ? zax_z80sed_1_i : is_trb ? trb_z80sed_1_i : is_br ? br_z80sed_1_i : '0;
 assign mcs48_0_i   = is_zax ? zax_mcs48_0_i : '0;
 assign t8080se_0_i = is_stx ? stx_t8080se_0_i : '0;
 assign sn76489_0_i = is_zax ? zax_sn76489_0_i : '0;
 assign sn76489_1_i = is_zax ? zax_sn76489_1_i : '0;
-assign dsnd_0_i    = is_zax ? zax_dsnd_0_i : is_trb ? trb_dsnd_0_i : '0;
-assign dsnd_1_i    = is_zax ? zax_dsnd_1_i : is_trb ? trb_dsnd_1_i : '0;
-assign dsnd_2_i    = is_zax ? zax_dsnd_2_i : is_trb ? trb_dsnd_2_i : '0;
-assign sega_decrypt_0_i = is_zax ? zax_sega_decrypt_0_i : '0;
+assign dsnd_0_i    = is_zax ? zax_dsnd_0_i : is_trb ? trb_dsnd_0_i : is_br ? br_dsnd_0_i : is_sr ? sr_dsnd_0_i : is_stx ? stx_dsnd_0_i : '0;
+assign dsnd_1_i    = is_zax ? zax_dsnd_1_i : is_trb ? trb_dsnd_1_i : is_br ? br_dsnd_1_i : is_sr ? sr_dsnd_1_i : is_stx ? stx_dsnd_1_i : '0;
+assign dsnd_2_i    = is_zax ? zax_dsnd_2_i : is_trb ? trb_dsnd_2_i : is_br ? br_dsnd_2_i : is_sr ? sr_dsnd_2_i : is_stx ? stx_dsnd_2_i : '0;
+assign sega_decrypt_0_i = is_zax ? zax_sega_decrypt_0_i : is_br ? br_sega_decrypt_0_i : '0;
 always_comb begin
     i8279_0_i       = '0;
     i8279_0_i.reset = 1'b1;
     if (is_trb) i8279_0_i = trb_i8279_0_i;
+    if (is_br)  i8279_0_i = br_i8279_0_i;
+    if (is_sr)  i8279_0_i = sr_i8279_0_i;
 end
 always_comb begin
     sn76477_0_i       = '0;
@@ -557,23 +628,22 @@ always_comb begin
     if (is_stx) sn76477_0_i = stx_sn76477_0_i;
 end
 
-assign rom_a  = is_tc ? tc_rom_a  : is_zax ? zax_rom_a  : is_trb ? trb_rom_a  : is_stx ? stx_rom_a  : is_mgp ? mgp_rom_a  : '0;
-assign rom_a2 = is_tc ? tc_rom_a2 : is_zax ? zax_rom_a2 : is_trb ? trb_rom_a2 : is_stx ? stx_rom_a2 : is_mgp ? mgp_rom_a2 : '0;
+assign rom_a  = is_tc ? tc_rom_a  : is_zax ? zax_rom_a  : is_trb ? trb_rom_a  : is_stx ? stx_rom_a  : is_mgp ? mgp_rom_a  : is_br ? br_rom_a  : is_sr ? sr_rom_a  : '0;
+assign rom_a2 = is_tc ? tc_rom_a2 : is_zax ? zax_rom_a2 : is_trb ? trb_rom_a2 : is_stx ? stx_rom_a2 : is_mgp ? mgp_rom_a2 : is_br ? br_rom_a2 : is_sr ? sr_rom_a2 : '0;
 assign zax_pr_i[RAM_BLOCKS-1:6] = '0;
-assign stx_pr_i[RAM_BLOCKS-1:6] = '0;
 assign mgp_pr_i[RAM_BLOCKS-1:6] = '0;
-assign pool_i = is_tc ? tc_pr_i   : is_zax ? zax_pr_i   : is_trb ? trb_pr_i   : is_stx ? stx_pr_i   : is_mgp ? mgp_pr_i : '0;
+assign pool_i = is_tc ? tc_pr_i   : is_zax ? zax_pr_i   : is_trb ? trb_pr_i   : is_stx ? stx_pr_i   : is_mgp ? mgp_pr_i : is_br ? br_pr_i : is_sr ? sr_pr_i : '0;
 
-assign ce_pix       = is_tc ? tc_ce    : is_zax ? zax_ce    : is_trb ? trb_ce    : is_stx ? stx_ce    : is_mgp ? mgp_ce    : 1'b0;
-assign video_r      = is_tc ? tc_r     : is_zax ? zax_r     : is_trb ? trb_r     : is_stx ? stx_r     : is_mgp ? mgp_r     : 8'd0;
-assign video_g      = is_tc ? tc_g     : is_zax ? zax_g     : is_trb ? trb_g     : is_stx ? stx_g     : is_mgp ? mgp_g     : 8'd0;
-assign video_b      = is_tc ? tc_b     : is_zax ? zax_b     : is_trb ? trb_b     : is_stx ? stx_b     : is_mgp ? mgp_b     : 8'd0;
-assign video_hs     = is_tc ? tc_hs    : is_zax ? zax_hs    : is_trb ? trb_hs    : is_stx ? stx_hs    : is_mgp ? mgp_hs    : 1'b0;
-assign video_vs     = is_tc ? tc_vs    : is_zax ? zax_vs    : is_trb ? trb_vs    : is_stx ? stx_vs    : is_mgp ? mgp_vs    : 1'b0;
-assign video_hblank = is_tc ? tc_hb    : is_zax ? zax_hb    : is_trb ? trb_hb    : is_stx ? stx_hb    : is_mgp ? mgp_hb    : 1'b1;
-assign video_vblank = is_tc ? tc_vb    : is_zax ? zax_vb    : is_trb ? trb_vb    : is_stx ? stx_vb    : is_mgp ? mgp_vb    : 1'b1;
-assign audio_l      = is_tc ? tc_audio : is_zax ? zax_audio : is_trb ? trb_audio : is_stx ? stx_audio : is_mgp ? mgp_audio : 16'sd0;
-assign audio_r      = is_trb ? trb_audio_r : audio_l;
-assign hs_data_out  = is_tc ? tc_hs_d  : is_zax ? zax_hs_d  : is_trb ? trb_hs_d  : is_stx ? stx_hs_d  : 8'd0;
+assign ce_pix       = is_tc ? tc_ce    : is_zax ? zax_ce    : is_trb ? trb_ce    : is_stx ? stx_ce    : is_mgp ? mgp_ce    : is_br ? br_ce : is_sr ? sr_ce : 1'b0;
+assign video_r      = is_tc ? tc_r     : is_zax ? zax_r     : is_trb ? trb_r     : is_stx ? stx_r     : is_mgp ? mgp_r     : is_br ? br_r  : is_sr ? sr_r  : 8'd0;
+assign video_g      = is_tc ? tc_g     : is_zax ? zax_g     : is_trb ? trb_g     : is_stx ? stx_g     : is_mgp ? mgp_g     : is_br ? br_g  : is_sr ? sr_g  : 8'd0;
+assign video_b      = is_tc ? tc_b     : is_zax ? zax_b     : is_trb ? trb_b     : is_stx ? stx_b     : is_mgp ? mgp_b     : is_br ? br_b  : is_sr ? sr_b  : 8'd0;
+assign video_hs     = is_tc ? tc_hs    : is_zax ? zax_hs    : is_trb ? trb_hs    : is_stx ? stx_hs    : is_mgp ? mgp_hs    : is_br ? br_hs : is_sr ? sr_hs : 1'b0;
+assign video_vs     = is_tc ? tc_vs    : is_zax ? zax_vs    : is_trb ? trb_vs    : is_stx ? stx_vs    : is_mgp ? mgp_vs    : is_br ? br_vs : is_sr ? sr_vs : 1'b0;
+assign video_hblank = is_tc ? tc_hb    : is_zax ? zax_hb    : is_trb ? trb_hb    : is_stx ? stx_hb    : is_mgp ? mgp_hb    : is_br ? br_hb : is_sr ? sr_hb : 1'b1;
+assign video_vblank = is_tc ? tc_vb    : is_zax ? zax_vb    : is_trb ? trb_vb    : is_stx ? stx_vb    : is_mgp ? mgp_vb    : is_br ? br_vb : is_sr ? sr_vb : 1'b1;
+assign audio_l      = is_tc ? tc_audio : is_zax ? zax_audio : is_trb ? trb_audio : is_stx ? stx_audio : is_mgp ? mgp_audio : is_br ? br_audio : is_sr ? sr_audio : 16'sd0;
+assign audio_r      = is_trb ? trb_audio_r : is_sr ? sr_audio_r : audio_l;
+assign hs_data_out  = is_tc ? tc_hs_d  : is_zax ? zax_hs_d  : is_trb ? trb_hs_d  : is_stx ? stx_hs_d  : is_br ? br_hs_d : is_sr ? sr_hs_d : 8'd0;
 
 endmodule

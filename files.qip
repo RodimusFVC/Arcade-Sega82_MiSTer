@@ -23,6 +23,8 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/zaxxon/usb/sega_usb_ro
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/zaxxon/zaxxon_board.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/stactics/stactics_board.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/turbo/turbo_board.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/buckrog/buckrog_board.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/subroc/subroc_board.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/boards/monacogp/monacogp_board.sv
 
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/art/artwork.sv

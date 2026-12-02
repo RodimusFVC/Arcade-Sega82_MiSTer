@@ -75,6 +75,18 @@
         </part>
     </rom>
 
+    <!-- Index 3: Hiscore -->
+    <rom index="3" md5="none">
+        <part>
+            00 63 00 00 00 FF 00 02 00 02 00 01 11 11 00 00
+            00 00 61 0D 00 1E 00 00
+            00 00 61 D2 00 1E 23 24
+        </part>
+    </rom>
+    <!-- Index 4: NVRAM -->
+    <rom index="4"></rom>
+    <nvram index="4" size="60"></nvram>
+
     <remark>Ixion (Prototype) (Sega)</remark>
     <mratimestamp>20261030000000</mratimestamp>
 </misterromdescription>

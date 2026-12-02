@@ -74,6 +74,7 @@ module turbo_board
     input  logic  [7:0] hs_data_in,
     output logic  [7:0] hs_data_out,
     input  logic        hs_write,
+    input  logic        hs_access,
 
     output ram_pool_pkg::pram_i_t [12:0] pr_i,
     input  ram_pool_pkg::pram_o_t [12:0] pr_o
@@ -1018,6 +1019,8 @@ always_comb begin
     rom_a[2]  = {11'h080, 1'b0, dsw3[7], ppi_c[2][1:0], ppi_a[2][5]};   // PR-1279 (32) at 0x21000: E = 0, D = SW4
 end
 
+wire hs_vram = hs_address[15:11] == 5'b11100;                  // hiscore address in E000-E7FF
+
 always_comb begin
     pr_i = '0;
     pr_i[0].a_addr = {5'd0, ca[10:0]};
@@ -1025,11 +1028,13 @@ always_comb begin
     pr_i[0].a_we   = cpu_wr & sel_wram;
     pr_i[0].b_addr = {5'd0, hs_address[10:0]};
     pr_i[0].b_d    = hs_data_in;
-    pr_i[0].b_we   = hs_write;
+    pr_i[0].b_we   = hs_write && !hs_vram;
     pr_i[1].a_addr = {5'd0, ca[10:0]};
     pr_i[1].a_d    = cdo;
     pr_i[1].a_we   = cpu_wr & sel_vram;
-    pr_i[1].b_addr = {6'd0, vram_a};
+    pr_i[1].b_addr = (hs_access && hs_vram) ? {5'd0, hs_address[10:0]} : {6'd0, vram_a};
+    pr_i[1].b_d    = hs_data_in;
+    pr_i[1].b_we   = hs_write && hs_vram;
     pr_i[2].a_addr = {6'd0, ca[9:0]};
     pr_i[2].a_d    = cdo;
     pr_i[2].a_we   = cpu_wr & sel_pos;
@@ -1048,7 +1053,9 @@ always_comb begin
     end
 end
 
-assign hs_data_out = pr_o[0].b_q;
+// hiscore port: F000-F7FF work RAM (block 0 port B), E000-E7FF video RAM (block 1 port B, switched over from the video
+// fetch only while the hiscore module reads / writes, CPU paused)
+assign hs_data_out = hs_vram ? pr_o[1].b_q : pr_o[0].b_q;
 
 // sound: 8255 #2 ports, the sound PROM byte (bank 2 port B, one clock), DSW3 bit 7 -> dsnd_0 / 1 / 2 (one board over
 // three engines); left = the engines' OUT, right = OUTR (cockpit stereo; upright = mono on both)

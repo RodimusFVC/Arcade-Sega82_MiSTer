@@ -232,8 +232,8 @@ pll_cfg pll_cfg
 );
 
 
-// variant -> clock set: 0 zaxxon 48.66 (also test card / menu), 1 turbo 39.936, 2 stactics 46.40544, 3 monacogp 42.95454
-wire [1:0] clk_set = (game_var == 8'd2) ? 2'd1 : (game_var == 8'd3) ? 2'd2 : (game_var == 8'd4) ? 2'd3 : 2'd0;
+// variant -> clock set: 0 zaxxon 48.66 (also test card / menu), 1 turbo / buckrog / subroc3d 39.936, 2 stactics 46.40544, 3 monacogp 42.95454
+wire [1:0] clk_set = (game_var == 8'd2 || game_var == 8'd5 || game_var == 8'd6) ? 2'd1 : (game_var == 8'd3) ? 2'd2 : (game_var == 8'd4) ? 2'd3 : 2'd0;
 
 pll_switch #(
 	.M_REG({32'h00000404, 32'h00000404, 32'h00000404, 32'h00000404}),
@@ -530,7 +530,8 @@ sega82_dispatcher board
 	.hs_address(hs_address),
 	.hs_data_in(hs_data_in),
 	.hs_data_out(hs_data_out),
-	.hs_write(hs_write_enable)
+	.hs_write(hs_write_enable),
+	.hs_access(hs_access_read | hs_access_write)
 );
 
 hiscore #(

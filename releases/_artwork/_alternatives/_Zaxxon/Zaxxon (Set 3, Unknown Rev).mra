@@ -1212,6 +1212,18 @@
             00 00 00 00 00 00 00 14 00 00 00 00 00 00 00 00
         </part>
     </rom>
+    <!-- Index 3: Hiscore -->
+    <rom index="3" md5="none">
+        <part>
+            00 4A 40 00 00 FF 00 02 00 02 00 01 11 11 00 00
+            00 00 61 00 00 7E 90 81
+            00 00 60 38 00 03 00 00
+        </part>
+    </rom>
+    <!-- Index 4: NVRAM -->
+    <rom index="4"></rom>
+    <nvram index="4" size="129"></nvram>
+
     <!-- Index 6: Artwork -->
     <rom index="6" md5="none" zip="/mame-artwork/zaxxon.zip">
         <part>

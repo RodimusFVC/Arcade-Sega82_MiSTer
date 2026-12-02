@@ -1577,6 +1577,29 @@ typedef struct packed {
     logic  [7:0] pc_out;
 } i8255_o_t;
 
+// Zilog Z80 PIO (rtl/rodimus/z80pio, ours). cs qualifies the one-clock wr strobe (reads: dout follows the selected
+// register); ba_sel = B/A, cd_sel = C/D; pa_upd / pb_upd = one clock when a port's output value is written; astb_n =
+// port A strobe from the peripheral, ardy = port A ready.
+typedef struct packed {
+    logic        reset;
+    logic        cs;
+    logic        wr;
+    logic        ba_sel;
+    logic        cd_sel;
+    logic  [7:0] din;
+    logic  [7:0] pa_in;
+    logic  [7:0] pb_in;
+    logic        astb_n;
+} z80pio_i_t;
+typedef struct packed {
+    logic  [7:0] dout;
+    logic  [7:0] pa_out;
+    logic  [7:0] pb_out;
+    logic        pa_upd;
+    logic        pb_upd;
+    logic        ardy;
+} z80pio_o_t;
+
 // MM54104 Digitalker (rtl/rodimus/digitalker). reset is on the bus; the 1 MHz stream tick (ce) and the speech ROM
 // (rom_a / rom_d, a dispatcher ROM block) connect in the dispatcher. cs / cms / wr as the pins (cs = 1 deselected)
 typedef struct packed {
@@ -1801,12 +1824,14 @@ typedef struct packed {
     logic        p7_en;
 } t8243_o_t;
 
-// Intel 8031 / 8051 / 8751 MCU (rtl/rodimus/mcs51sv, ours). rst = synchronous reset, osc_ce = one
+// Intel 8031 / 8051 / 8751 MCU (rtl/rodimus/mcs51sv, ours). rst = synchronous reset (the reset pin: internal RAM
+// kept), por = power-on (as rst, and clears the internal RAM; hold >= 128 clocks), osc_ce = one
 // pulse per oscillator clock (12 per machine cycle). Program ROM outside the chip (rom_a out, rom_d in, 1 clock).
 // MOVX: x_a / x_do / x_rd / x_wr out, x_di in, x_ack in (the access stalls until x_ack; tie 1 for no wait). Ports:
 // separate pin inputs and output latches, p_wr = one-clock write strobe per port; P3 pins carry INT0/INT1/T0/T1/RXD
 typedef struct packed {
     logic        rst;
+    logic        por;
     logic        osc_ce;
     logic  [7:0] rom_d;
     logic  [7:0] x_di;

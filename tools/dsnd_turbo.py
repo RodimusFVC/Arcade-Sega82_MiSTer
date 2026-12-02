@@ -176,7 +176,8 @@ def rr(b, slots):
 
 
 def buses(b, terms):
-    """terms = {bus: [(sound register, gain)]}: bus registers b<bus> = weighted sums (one MACI per extra term)"""
+    """terms = {bus: [(sound register, gain)]}: bus registers b<bus> = weighted sums (one MACI per extra term),
+    clamped at the LF351's swing (each engine's share; the loud sources of a bus sit in one engine)"""
     for bus, ts in terms.items():
         if not ts:
             b.op("LDI", imm=0)
@@ -185,11 +186,13 @@ def buses(b, terms):
             b.op("MULI", imm=q(ts[0][1]))
             for r, g in ts[1:]:
                 b.op("MACI", r, imm=q(g))
+            clamp(b)
         b.op("ST", "b" + bus)
 
 
-def output(b, scale=1 / 8.0):
-    """upright (DIP bit 7 set): OUT = OUTR = M; cockpit: OUT = F + W + L, OUTR = F + W + R. Silent while the
+def output(b, scale_m=1 / RAIL, scale_c=1 / (2 * RAIL)):
+    """upright (DIP bit 7 set): OUT = OUTR = M (full scale = the bus swing); cockpit: OUT = F + W + L, OUTR = F + W + R
+    (full scale = twice the bus swing). Silent while the
     power-on mute (LS123 IC42, 220K / 33u, ~2 s) runs: it starts at reset (state memory cleared)"""
     t = w123(220e3, 33e-6)
     b.op("LD", "bF")
@@ -201,6 +204,9 @@ def output(b, scale=1 / 8.0):
     b.op("ADD", "bR")
     b.op("ST", "_or")
     b.op("BIT", 0, b.src(DIP, 7))
+    b.op("LDI", imm=q(scale_c))
+    b.op("LDIF", imm=q(scale_m))
+    b.op("ST", "_sc")
     b.op("LD", "bM")
     b.op("STF", "_ol")
     b.op("STF", "_or")
@@ -210,7 +216,8 @@ def output(b, scale=1 / 8.0):
     b.op("ST", "pm_t")
     b.op("CMPI", imm=q(t - dt() / 2))
     b.op("LDI", imm=0)
-    b.op("LDIF", imm=q(scale))
+    b.op("LDIF", imm=ONE)
+    b.op("MUL", "_sc")
     b.op("ST", "_sc")
     b.op("LD", "_ol")
     b.op("MUL", "_sc")

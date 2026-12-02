@@ -75,6 +75,18 @@
         </part>
     </rom>
 
+    <!-- Index 3: Hiscore -->
+    <rom index="3" md5="none">
+        <part>
+            00 31 80 00 00 FF 00 02 00 02 00 01 11 11 00 00
+            00 00 66 A4 00 1E 00 00
+            00 00 67 39 00 3C 25 3E
+        </part>
+    </rom>
+    <!-- Index 4: NVRAM -->
+    <rom index="4"></rom>
+    <nvram index="4" size="90"></nvram>
+
     <remark>Razzmatazz (Sega)</remark>
     <mratimestamp>20261030000000</mratimestamp>
 </misterromdescription>

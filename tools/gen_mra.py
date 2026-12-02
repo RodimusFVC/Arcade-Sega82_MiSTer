@@ -6,7 +6,8 @@ Usage:
     gen_mra.py <releases_dir> [set ...]      (no sets: every supported set)
     gen_mra.py --check                       every GAME() in DRIVERS accounted for, every ROM_START parsed
 
-Boards (variant byte): 1 zaxxon (zaxxon.cpp), 2 turbo (turbo.cpp), 3 stactics (stactics.cpp), 4 monacogp (monacogp.cpp).
+Boards (variant byte): 1 zaxxon (zaxxon.cpp), 2 turbo (turbo.cpp), 3 stactics (stactics.cpp), 4 monacogp (monacogp.cpp),
+5 buckrog (turbo.cpp buckroge / buckrogu), 6 subroc3d (turbo.cpp).
 Index 0 = the dispatcher's Shared ROM blocks: 4 banks of power-of-two chunks (one dpram_dc each), sized to the largest
 set (congo); a board reads a bank through two ports, so no bank holds more than two parallel readers in any set.
     bank 0 0x00000 52K  sprites gfx 0x00000, char gfx 0x0C000 (turbo: subcpu / unkproms 0x00000, fgtiles 0x0C000)
@@ -26,7 +27,7 @@ sys.path.insert(0, "/Work/Projects/RodimusCoresMaster_MiSTer/tools")
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # dsnd_boards
 import mra_lib
 
-V_ZAXXON, V_TURBO, V_STACTICS, V_MONACOGP = 1, 2, 3, 4
+V_ZAXXON, V_TURBO, V_STACTICS, V_MONACOGP, V_BUCKROG, V_SUBROC = 1, 2, 3, 4, 5, 6
 
 # buckrog sprite levels are 0x8000 apart with at most 0x6000 loaded each: packed back to back from 0x40000 (DDR3)
 _BR_LEVELS = [(0x00000, 0x2000), (0x08000, 0x2000), (0x10000, 0x4000), (0x18000, 0x4000),
@@ -43,7 +44,7 @@ class Core(mra_lib.Core):
     PER_DRIVER = True
     SERIES_BY_PARENT = {"monacogp": ("Monaco GP", "Driving")}
     MACRO_HEADERS = []
-    CLK_HZ, FRAME_HZ = 48_660_000, 48_660_000 / 8 / (384 * 264)   # zaxxon clock set (pll_switch set 0), 384 x 264
+    CLK_HZ, FRAME_HZ = 48_660_000, 48_660_000 / 8 / (384 * 264)   # zaxxon clock set; per board: HS_CLOCK / hiscore_xml
     ART_NATIVE = (256, 224)
     ART_INDEX = 6                   # index 5 = discrete sound program (dsnd_0)
     ART_NATIVE_BY = {"monacogp": (360, 240)}
@@ -87,9 +88,9 @@ class Core(mra_lib.Core):
         ("zaxxon.cpp", "congo", "empty_init"): V_ZAXXON,
         ("turbo.cpp", "turbo", "empty_init"): V_TURBO,
         ("turbo.cpp", "turbo", "init_turbo_enc"): V_TURBO,
-        ("turbo.cpp", "subroc3d", "empty_init"): V_TURBO,
-        ("turbo.cpp", "buckroge", "empty_init"): V_TURBO,
-        ("turbo.cpp", "buckrogu", "empty_init"): V_TURBO,
+        ("turbo.cpp", "subroc3d", "empty_init"): V_SUBROC,
+        ("turbo.cpp", "buckroge", "empty_init"): V_BUCKROG,
+        ("turbo.cpp", "buckrogu", "empty_init"): V_BUCKROG,
         ("stactics.cpp", "stactics", "empty_init"): V_STACTICS,
         ("monacogp.cpp", "monacogp", "empty_init"): V_MONACOGP,
     }
@@ -105,8 +106,9 @@ class Core(mra_lib.Core):
     PORTS_BY_MACHINE = {
         "razmataze": [("SW04",), ("SW0C",), ("SW100",), ("COIN",), ("DSW02",), ("DSW03",)],
         "turbo": [("IN0",), ("DSW1",), ("DSW2",), ("DSW3",), ("NONE",), ("NONE2",)],
-        "buckroge": [("IN0",), ("IN1",), ("DSW1",), ("DSW2",)],
-        "buckrogu": [("IN0",), ("IN1",), ("DSW1",), ("DSW2",)],
+        "buckroge": [("IN0",), ("IN1",), ("DSW1",), ("DSW2",), ("NONE",), ("NONE2",)],
+        "buckrogu": [("IN0",), ("IN1",), ("DSW1",), ("DSW2",), ("NONE",), ("NONE2",)],
+        "subroc3d": [("IN0",), ("IN1",), ("DSW1",), ("DSW2",), ("DSW3",), ("NONE",)],
         "monacogp": [("IN0",), ("DSW",), ("NONE",), ("NONE2",), ("NONE3",), ("NONE4",)],
         "stactics": [("IN0",), ("IN1",), ("IN2",), ("IN3",), ("FAKE",), ("NONE",)],
     }
@@ -115,14 +117,33 @@ class Core(mra_lib.Core):
                           "monacogp": {1: "Accelerate", 2: "Gear Shift"}}   # pedal = button 1 (ctl_pedal in the top)   # 7 buttons: the 7th on the Rack Test slot (joystick bit 14)
     MAX_DIP_PORTS = 4               # congo / tiptop: factory test DIPs on SW00 / SW01 (default off) = a 4th DIP byte
     SKIP = {}
-    HISCORE_INIT_FRAME = {}
+    # hiscore: START_WAIT = the layout's last boot-time write to its hiscore.dat ranges + 2 frames, measured in the core
+    # (verilator board_tb +hw taps, frames from reset); monacogp has no CPU / no hiscore.dat entry
+    HISCORE_INIT_FRAME = {"zaxxon": 4, "congo": 7, "futspy": 2, "razmataz": 2, "ixion": 6, "turbo": 6, "buckrog": 8,
+                          "zoom909": 69, "subroc3d": 168, "stactics": 50}   # 2026-12-02 (subroc3d: the end byte B049 is
+                          # an attract countdown, so the restore lands when it reads F6, frame ~227)
+    HISCORE_FROM = {"turboe": "turbo"}      # encrypted Turbo: the same program / RAM layout, no hiscore.dat entry
+    # per board: (CLK_SYS, clocks per frame) -- the hiscore module counts START_WAIT in its own clock, set per board
+    HS_CLOCK = {V_ZAXXON: (48_660_000, 8 * 384 * 264), V_TURBO: (39_936_000, 8 * 320 * 264),
+                V_BUCKROG: (39_936_000, 8 * 320 * 264), V_SUBROC: (39_936_000, 8 * 320 * 264),
+                V_STACTICS: (46_405_440, 9 * 328 * 262), V_MONACOGP: (42_954_540, 1)}
+
+    def hiscore_xml(self, g):
+        clk, per = self.HS_CLOCK[self.variant_byte(self.variant(g))]
+        self.CLK_HZ, self.FRAME_HZ = clk, clk / per
+        return super().hiscore_xml(g)
 
     def dsnd_program(self, g):
         import dsnd_boards
         return dsnd_boards.program(g["machine"])
 
+    BR_FLAGS2 = {"buckroge": 0x01}  # buckrog board flags2: [0] 315-5014 main CPU (sega_decrypt chip 26)
+
     def flags2(self, g):
-        return self.ZAX_FLAGS2.get(g["machine"], 0) if self.variant_byte(self.variant(g)) == V_ZAXXON else 0
+        vb = self.variant_byte(self.variant(g))
+        if vb == V_ZAXXON:
+            return self.ZAX_FLAGS2.get(g["machine"], 0)
+        return self.BR_FLAGS2.get(g["machine"], 0) if vb == V_BUCKROG else 0
 
     # monacogp PROM slots (1K each in bank 0) by board position; the board reads each PROM at slot x 0x400
     MGP_SLOT = {"ic59": 0, "ic65": 1, "ic71": 2, "ic77": 3, "ic84": 4, "ic91": 5, "ic98": 6, "ic111": 7, "ic105": 8,

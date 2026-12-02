@@ -5,11 +5,14 @@ board too big for one engine's 410-unit budget, split across dsnd_0 / dsnd_1 / d
 gen_mra.py emits the programs through the master dsnd_program() hook as MRA index 5 (sent after index 1): engine n's
 program at n x 8 KB. Assembler = master tools/dsnd.py.
 Engines: dsnd_0 / dsnd_1 / dsnd_2, TICK 1014, 410 budget units. FS = the machine's clock set / 1014 (CLOCK: zaxxon
-48.66 MHz = 47988.2 Hz, turbo 39.936 MHz = 39384.6 Hz); set before each machine's programs are built. Zaxxon / congo
+48.66 MHz = 47988.2 Hz, turbo / buckrog / subroc3d 39.936 MHz = 39384.6 Hz, stactics 46.40544 MHz = 45764.7 Hz); set before each machine's programs are built. Zaxxon / congo
 use OUT only (mono); turbo uses OUT / OUTR (cockpit stereo).
 Sources (zaxxon board): byte 0 / 1 / 2 = Zaxxon sound 8255 ports A / B / C; congo: byte 0 / 1 = the sound 8255 ports
 B / C; turbo board: byte 0 / 1 / 2 = 8255 #2 ports A / B / C, byte 3 = sound PROM PR-1279 data, byte 4 bit 7 = DIP
-SW3:4 (dsnd_turbo.py). Bytes 5-7 = 0 (the master's OSD volume / Game Audio sources are not wired).
+SW3:4 (dsnd_turbo.py); buckrog board: byte 0 / 1 = 8255 #1 ports A / B, byte 2 = the 14175 latches {HIT DIS0-2,
+ACC0-3} (dsnd_buckrog.py); subroc3d board: bytes 0-3 = the MISSILE / TORPEDO / FIGHTER / HIT latch pairs, byte 4 = 8255
+#1 port C (dsnd_subroc.py); stactics board: byte 0 = the sound latch lines, byte 1 = the 60A0-60E0 strobes + /PLAYER SHOT
+SOUND (dsnd_stactics.py). Bytes 5-7 = 0 (the master's OSD volume / Game Audio sources are not wired).
 """
 import sys
 from pathlib import Path
@@ -22,6 +25,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dsnd_zaxxon                                          # noqa: E402
 import dsnd_congo                                           # noqa: E402
 import dsnd_turbo                                           # noqa: E402
+import dsnd_buckrog                                         # noqa: E402
+import dsnd_subroc                                          # noqa: E402
+import dsnd_stactics                                        # noqa: E402
 
 BOARDS = {
     # Zaxxon sound (834-0214 IC Board A sheets 11-12): Zaxxon, Zaxxon (Japan) / Jackson, Super Zaxxon, Future Spy
@@ -33,8 +39,16 @@ BOARDS = {
     "congo": dsnd_congo.congo,
     # Turbo Sound Board 834-0123 (D-1 .. D-11): Turbo (all sets)
     "turbo": dsnd_turbo.turbo,
+    # Buck Rogers Sound Board 834-5122 (Buck Rogers PDF pages 195-197): Buck Rogers / Zoom 909 (all sets)
+    "buckroge": dsnd_buckrog.buckrog,
+    "buckrogu": dsnd_buckrog.buckrog,
+    # Subroc-3D Sound Board 834-0246 (Subroc3D.pdf pages 2-7): Subroc-3D
+    "subroc3d": dsnd_subroc.subroc,
+    # Space Tactics Sound Board 116-0009 (spacetactics.pdf pages 55-59)
+    "stactics": dsnd_stactics.stactics,
 }
-CLOCK = {"turbo": dsnd_turbo.CLOCK}                         # clock set per machine (default zaxxon 48.66 MHz)
+CLOCK = {"turbo": dsnd_turbo.CLOCK, "buckroge": dsnd_buckrog.CLOCK, "buckrogu": dsnd_buckrog.CLOCK, "subroc3d": dsnd_subroc.CLOCK,
+         "stactics": dsnd_stactics.CLOCK}                         # clock set per machine (default zaxxon 48.66 MHz)
 TICK = 1014
 
 
