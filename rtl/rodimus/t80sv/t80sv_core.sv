@@ -1,9 +1,11 @@
 //============================================================================
-//  t80sv_core - Z80 / 8080 / 8085-subset CPU core, cycle-identical to T80 (MiSTer-devel T80 v350 / 351)
+//  t80sv_core - Z80 / 8080 / 8085 CPU core, cycle-identical to T80 (MiSTer-devel T80 v350 / 351)
 //
 //  SystemVerilog translation of T80.vhd + T80_Reg.vhd. T80 (c) 2001-2002 Daniel Wallner; T80(b) MikeJ,
 //  TobiFlex, Sean Riddle; T80(c) v350 / 351 (c) 2018 Sorgelig and contributors (MiSTer-devel lineage).
 //  Phoenix core additions (runtime I8080 = 8080 mode, I8085 RIM / SIM / SOD) by Rodimus.
+//  8085 interrupts (RST 5.5 / 6.5 / 7.5, TRAP, SIM masks, RIM state; behaviour per MAME i8085) by Rodimus, 2026-12-04.
+//  8085 T-state counts are not modelled yet: 8080 mode keeps T80's 8080 timing.
 //  Copyright (C) 2026 Rodimus  (SystemVerilog translation; Phoenix 8080 / 8085 additions)
 //  Based on T80 (VHDL):
 //    Copyright (c) 2001-2002 Daniel Wallner (jesus@opencores.org). All rights reserved.
@@ -65,9 +67,13 @@ module t80sv_core #(
     input  logic        DIRSet,        // load all registers from DIR
     input  logic [211:0] DIR,
     input  logic        I8080,         // MODE 0 build: 8080 mode while high
-    input  logic        I8085,         // 8080 mode: opcode 20 = RIM (A <= RIM_D), 30 = SIM (SOD)
-    input  logic [7:0]  RIM_D,
-    output logic        SOD
+    input  logic        I8085,         // 8080 mode: 8085 RIM (opcode 20) / SIM (opcode 30) / SOD / interrupts below
+    input  logic [7:0]  RIM_D,         // bit 7 = SID; bits 6:0 unused (RIM returns the interrupt state)
+    output logic        SOD,
+    input  logic        RST55,         // 8085 interrupt pins, active high, used only while I8085 (8080 mode):
+    input  logic        RST65,         //   RST 5.5 / 6.5 level, RST 7.5 rising edge, TRAP rising edge + level
+    input  logic        RST75,
+    input  logic        TRAP
 );
 
 localparam logic [2:0] aBC  = 3'b000;
@@ -127,6 +133,15 @@ logic        Auto_Wait_t1;
 logic        Auto_Wait_t2;
 logic        IncDecZ;
 logic        SOD_r;
+// 8085 interrupt state (used only while I85)
+logic        I85;                      // 8085 additions active: I8085 in 8080 mode
+logic  [2:0] M85;                      // SIM masks {M7.5, M6.5, M5.5}, 111 after reset
+logic        I75;                      // RST 7.5 edge flip-flop
+logic        TRAP_s;                   // TRAP pending: set by a rising edge, cleared while TRAP is low
+logic        OldRST75, OldTRAP;
+logic  [1:0] TrapIE;                   // {valid, IE before the TRAP}: the first RIM after a TRAP returns that IE
+logic  [7:0] Vec85;                    // NMICycle vector while I85: 24 TRAP, 3C RST 7.5, 34 RST 6.5, 2C RST 5.5
+logic        RIM_e, SIM_e;             // RIM / SIM execute (M1 T4)
 
 // ALU
 logic [7:0]  BusB, BusA, ALU_Q, F_Out;
@@ -406,8 +421,8 @@ always_ff @(posedge CLK_n or posedge rst) begin
                     A <= WZ;
                     PC <= WZ;
                 end else if (MCycle == MCycles && NMICycle) begin
-                    A <= 16'h0066;
-                    PC <= 16'h0066;
+                    A <= I85 ? {8'h00, Vec85} : 16'h0066;
+                    PC <= I85 ? {8'h00, Vec85} : 16'h0066;
                 end else if (((mode != 2'd3 && MCycle == 3'b011) || (mode == 2'd3 && MCycle == 3'b100)) && IntCycle && IStatus == 2'b10) begin
                     A[15:8] <= I;
                     A[7:0] <= WZ[7:0];
@@ -726,11 +741,12 @@ always_ff @(posedge CLK_n or posedge rst) begin
                 DO <= ALU_Q;
         end
 
-        // 8085 RIM: opcode 20 loads A last in M1 (after any write-back of the previous instruction)
-        if (I8085 && mode == 2'd2 && MCycle == 3'b001 && TState == 3'd4 && ISet == 2'b00 && IR == 8'h20)
-            ACC <= RIM_D;
-        // 8085 SIM: opcode 30, A[6] (SOE) latches A[7] into SOD; the interrupt-mask half is not modelled
-        if (I8085 && mode == 2'd2 && MCycle == 3'b001 && TState == 3'd4 && ISet == 2'b00 && IR == 8'h30 && ACC[6])
+        // 8085 RIM: opcode 20 loads A last in M1 (after any write-back of the previous instruction):
+        // SID (RIM_D[7]), I7.5, RST 6.5 / 5.5 pin levels, IE (the pre-TRAP IE on the first RIM after a TRAP), masks
+        if (RIM_e)
+            ACC <= {RIM_D[7], I75, RST65, RST55, TrapIE[1] ? TrapIE[0] : IntE_FF1, M85};
+        // 8085 SIM: opcode 30, A[6] (SOE) latches A[7] into SOD (masks and R7.5: main state machine)
+        if (SIM_e && ACC[6])
             SOD_r <= ACC[7];
     end
 end
@@ -976,14 +992,22 @@ assign IntE       = IntE_FF1;
 assign IORQ       = IORQ_i;
 assign Stop       = I_DJNZ;
 assign SOD        = SOD_r;
+assign I85        = I8085 && mode == 2'd2;
+assign RIM_e      = I85 && MCycle == 3'b001 && TState == 3'd4 && ISet == 2'b00 && IR == 8'h20;
+assign SIM_e      = I85 && MCycle == 3'b001 && TState == 3'd4 && ISet == 2'b00 && IR == 8'h30;
+logic unused_rim_d;                    // RIM_D[6:0]: unused since 2026-12-04 (RIM builds them)
+assign unused_rim_d = ^RIM_D[6:0];
 
 //----------------------------------------------------------------------------
 // Main state machine
 //----------------------------------------------------------------------------
 // OldNMI_n and BusReq_s / BusAck are not reset in T80 (BusReq_s / BusAck power up 0)
 always_ff @(posedge CLK_n) begin
-    if (RESET_n && !DIRSet)
+    if (RESET_n && !DIRSet) begin
         OldNMI_n <= NMI_n;
+        OldRST75 <= RST75;
+        OldTRAP <= TRAP;
+    end
 end
 
 always_ff @(posedge CLK_n or posedge rst) begin
@@ -1001,14 +1025,39 @@ always_ff @(posedge CLK_n or posedge rst) begin
         Auto_Wait_t2 <= 1'b0;
         M1_n <= 1'b1;
         NMI_s <= 1'b0;
+        M85 <= 3'b111;
+        I75 <= 1'b0;
+        TRAP_s <= 1'b0;
+        TrapIE <= 2'b00;
+        Vec85 <= 8'h66;
     end else if (DIRSet) begin
         IntE_FF2 <= DIR[211];
         IntE_FF1 <= DIR[210];
     end else begin
         if (!NMI_n && OldNMI_n)
             NMI_s <= 1'b1;
+        // 8085 pins (MAME i8085): RST 7.5 sets its flip-flop on a rising edge, masked or not; TRAP is pending
+        // from a rising edge for as long as it stays high
+        if (I85) begin
+            if (RST75 && !OldRST75)
+                I75 <= 1'b1;
+            if (TRAP && !OldTRAP)
+                TRAP_s <= 1'b1;
+            else if (!TRAP)
+                TRAP_s <= 1'b0;
+        end
 
         if (CEN) begin
+            // 8085 SIM: A[3] (MSE) loads the masks from A[2:0], A[4] clears the RST 7.5 flip-flop.
+            // RIM consumes the saved pre-TRAP IE. Same enable as the register file (ClkEn).
+            if (SIM_e && ClkEn) begin
+                if (ACC[3])
+                    M85 <= ACC[2:0];
+                if (ACC[4])
+                    I75 <= 1'b0;
+            end
+            if (RIM_e && ClkEn)
+                TrapIE <= 2'b00;
             Auto_Wait_t2 <= Auto_Wait_t1;
             if (T_Res) begin
                 Auto_Wait_t1 <= 1'b0;
@@ -1066,6 +1115,29 @@ always_ff @(posedge CLK_n or posedge rst) begin
                                 NMI_s <= 1'b0;
                                 NMICycle <= 1'b1;
                                 IntE_FF1 <= 1'b0;
+                                Vec85 <= 8'h66;
+                            // 8085 interrupts reuse the NMI push + jump with an 8085 vector; priority TRAP, RST 7.5,
+                            // 6.5, 5.5, then INTR. TRAP ignores IE; the others need IE, an unmasked source and
+                            // the instruction after EI to have run. Every accepted one clears IE.
+                            end else if (I85 && TRAP_s) begin
+                                TRAP_s <= 1'b0;
+                                NMICycle <= 1'b1;
+                                Vec85 <= 8'h24;
+                                TrapIE <= {1'b1, IntE_FF1};
+                                IntE_FF1 <= 1'b0;
+                                IntE_FF2 <= 1'b0;
+                            end else if (I85 && IntE_FF1 && !SetEI &&
+                                         ((I75 && !M85[2]) || (RST65 && !M85[1]) || (RST55 && !M85[0]))) begin
+                                NMICycle <= 1'b1;
+                                IntE_FF1 <= 1'b0;
+                                IntE_FF2 <= 1'b0;
+                                if (I75 && !M85[2]) begin
+                                    I75 <= 1'b0;
+                                    Vec85 <= 8'h3C;
+                                end else if (RST65 && !M85[1])
+                                    Vec85 <= 8'h34;
+                                else
+                                    Vec85 <= 8'h2C;
                             end else if (IntE_FF1 && !INT_n && Prefix == 2'b00 && !SetEI) begin
                                 IntCycle <= 1'b1;
                                 IntE_FF1 <= 1'b0;

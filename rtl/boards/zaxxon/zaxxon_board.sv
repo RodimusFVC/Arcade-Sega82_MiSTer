@@ -508,7 +508,11 @@ logic        lb_we;
 
 wire  [8:0] sp_sum  = {1'b0, sp_y} + (flip ? 9'h0EF : 9'h0F1) + 9'd1 + {1'b0, sp_vf};
 wire        sp_hit  = sp_sum[7:5] == 3'b111;
-wire        sp_fy   = sp_code[7] ^ flip;
+// Y flip = the code bit alone: in screen flip VF counts down, so sum[4:0] already runs the sprite's rows backwards.
+// A whole-sprite renderer drawing from a computed top line has to XOR the flip in; this line engine on the hardware
+// sum must not, or every sprite comes out upside down in flip (Future Spy always, Zaxxon with Flip Screen).
+// X keeps the XOR: the engine writes the line forward where the hardware writes it backwards in flip.
+wire        sp_fy   = sp_code[7];
 wire        sp_fx   = ((fx_sel == 2'd0) ? sp_code[6] : (fx_sel == 2'd1) ? sp_code[7] : sp_col[7]) ^ flip;
 wire  [4:0] sp_row  = sp_sum[4:0] ^ {5{sp_fy}};
 wire  [6:0] sp_cd   = spr128 ? sp_code[6:0] : {1'b0, sp_code[5:0]};

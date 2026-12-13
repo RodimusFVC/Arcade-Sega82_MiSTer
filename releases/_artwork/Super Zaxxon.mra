@@ -9,7 +9,7 @@
     <series>Super Zaxxon</series>
     <year>1982</year>
     <manufacturer>Sega</manufacturer>
-    <category>Maze</category>
+    <category>Shooter</category>
 
     <setname>szaxxon</setname>
     <parent>szaxxon</parent>
@@ -37,6 +37,16 @@
         <dip name="Coin A" bits="12,15" ids="4C/1C,3C/1C,2C/1C,2C/1C 5C/3C 6C/4C,2C/1C 3C/2C 4C/3C,1C/1C,1C/1C 5C/6C,1C/1C 4C/5C,1C/1C 2C/3C,1C/2C,1C/2C 5C/11C,1C/2C 4C/9C,1C/3C,1C/4C,1C/5C,1C/6C" values="15,7,11,6,10,3,2,12,4,13,8,0,5,9,1,14"/>
     </switches>
 
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            01 90 00 20 00 00 00 F8 77 33 80 80 80 80 00 01
+            04 03 02 01 05 00 00 00 0C 0B 09 0A 0D 00 00 00
+            00 00 13 14 00 00 00 00 11 12 16 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        </part>
+    </rom>
+
     <!-- Index 0: ROM -->
     <rom index="0" md5="none" zip="szaxxon.zip">
         <part crc="1503ae41" name="1812e.u77"/>
@@ -60,16 +70,6 @@
         <part crc="a509994b" name="1810b.u92"/>
         <part crc="15727a9f" name="pr-5168.u98"/>
         <part crc="deaa21f7" name="pr-5167.u72"/>
-    </rom>
-
-    <!-- Index 1: Config -->
-    <rom index="1">
-        <part>
-            01 90 00 20 00 00 00 F8 77 33 80 80 80 80 00 01
-            04 03 02 01 05 00 00 00 0C 0B 09 0A 0D 00 00 00
-            00 00 13 14 00 00 00 00 11 12 16 00 00 00 00 00
-            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-        </part>
     </rom>
 
     <!-- Index 5: Sound program -->

@@ -9,7 +9,7 @@
     <series>Turbo</series>
     <year>1981</year>
     <manufacturer>Sega</manufacturer>
-    <category>Maze</category>
+    <category>Driving</category>
 
     <setname>turbod</setname>
     <parent>turbo</parent>
@@ -43,6 +43,16 @@
         <dip name="Tachometer" bits="22" ids="Analog (Meter),Digital (LED)" values="1,0"/>
         <dip name="Sound System" bits="23" ids="Upright,Cockpit" values="1,0"/>
     </switches>
+
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            02 10 02 00 F8 FB FF 30 FF FF 80 00 01 02 80 80
+            00 00 07 13 16 16 12 11 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        </part>
+    </rom>
 
     <!-- Index 0: ROM -->
     <rom index="0" md5="none" zip="turbod.zip|turbo.zip">
@@ -92,16 +102,6 @@
         <part crc="aee6e05e" name="epr-1256.prom-ic47"/>
         <part crc="4ca984ce" name="epr-1257.prom-ic34"/>
         <part crc="aee6e05e" name="epr-1258.prom-ic49"/>
-    </rom>
-
-    <!-- Index 1: Config -->
-    <rom index="1">
-        <part>
-            02 10 02 00 F8 FB FF 30 FF FF 80 00 01 02 80 80
-            00 00 07 13 16 16 12 11 00 00 00 00 00 00 00 00
-            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-        </part>
     </rom>
 
     <!-- Index 5: Sound program -->

@@ -14,7 +14,7 @@
 //  SystemVerilog translation of T80s / T80se / T80sed / T80pa / T8080se / GBse / T80a / T80as.vhd.
 //  T80 (c) 2001-2002 Daniel Wallner; T80(b) MikeJ, TobiFlex, Sean Riddle; T80(c) v350 / 351 (c) 2018
 //  Sorgelig and contributors (MiSTer-devel lineage); T80a bus timing by Fabio Belavenuto and Charlie Ingley.
-//  Phoenix core additions (I8080 / I8085 / RIM_D / SOD) by Rodimus.
+//  Phoenix core additions (I8080 / I8085 / RIM_D / SOD) by Rodimus; 8085 interrupt pins (RST 5.5 / 6.5 / 7.5, TRAP) 2026-12-04.
 //  Copyright (C) 2026 Rodimus  (SystemVerilog translation; Phoenix 8080 / 8085 additions)
 //  Based on T80 (VHDL):
 //    Copyright (c) 2001-2002 Daniel Wallner (jesus@opencores.org). All rights reserved.
@@ -64,8 +64,12 @@ module t80sv #(
     input  logic         dirset,       // load every register from dir
     input  logic [211:0] dir,          // IFF2, IFF1, IM, IY, HL', DE', BC', IX, HL, DE, BC, PC, SP, R, I, F', A', F, A
     input  logic         i8080,        // MODE 0: 8080 mode while high (Phoenix)
-    input  logic         i8085,        // 8080 mode: RIM (opcode 20) / SIM (opcode 30)
-    input  logic [7:0]   rim_d,
+    input  logic         i8085,        // 8080 mode: 8085 RIM (opcode 20) / SIM (opcode 30) / interrupts
+    input  logic [7:0]   rim_d,        // bit 7 = SID; bits 6:0 unused
+    input  logic         rst55,        // 8085 interrupt pins (active high, I8085 only)
+    input  logic         rst65,
+    input  logic         rst75,
+    input  logic         trap,
     output logic [15:0]  a,
     output logic [7:0]   dout,
     output logic         m1_n,
@@ -112,7 +116,8 @@ t80sv_core #(.MODE(MODE), .IOWAIT(CORE_IOWAIT), .Flag_C(Flag_C), .Flag_N(Flag_N)
     .BUSRQ_n(core_busrq_n), .M1_n(core_m1_n), .IORQ(IORQ), .NoRead(NoRead), .Write(Write), .RFSH_n(core_rfsh_n),
     .HALT_n(core_halt_n), .BUSAK_n(core_busak_n), .A(core_a), .DInst(di), .DI(DI_Reg), .DO(core_do), .MC(MCycle),
     .TS(TState), .IntCycle_n(IntCycle_n), .IntE(inte), .Stop(stop), .R800_mode(r800_mode), .out0(out0),
-    .REG(reg_o), .DIRSet(dirset), .DIR(dir), .I8080(i8080), .I8085(i8085), .RIM_D(rim_d), .SOD(sod)
+    .REG(reg_o), .DIRSet(dirset), .DIR(dir), .I8080(i8080), .I8085(i8085), .RIM_D(rim_d), .SOD(sod),
+    .RST55(rst55), .RST65(rst65), .RST75(rst75), .TRAP(trap)
 );
 
 assign halt_n = core_halt_n;

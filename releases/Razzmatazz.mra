@@ -9,7 +9,7 @@
     <series>Razzmatazz</series>
     <year>1983</year>
     <manufacturer>Sega</manufacturer>
-    <category>Maze</category>
+    <category>Shooter</category>
 
     <setname>razmataz</setname>
     <parent>razmataz</parent>
@@ -38,6 +38,16 @@
         <dip name="Free Play" bits="15" ids="Off,On"/>
     </switches>
 
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            01 90 00 F0 00 00 00 F8 04 5B 80 80 80 80 00 01
+            05 00 00 00 00 13 00 00 0D 00 00 00 00 14 00 00
+            00 00 00 00 00 00 00 00 11 12 16 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        </part>
+    </rom>
+
     <!-- Index 0: ROM -->
     <rom index="0" md5="none" zip="razmataz.zip">
         <part crc="a7965437" name="1925.u77"/>
@@ -63,16 +73,6 @@
         <part repeat="0xE00">00</part>
         <part crc="a75e0011" name="1924.u51"/>
         <part crc="59994a51" name="1923.u50"/>
-    </rom>
-
-    <!-- Index 1: Config -->
-    <rom index="1">
-        <part>
-            01 90 00 F0 00 00 00 F8 04 5B 80 80 80 80 00 01
-            05 00 00 00 00 13 00 00 0D 00 00 00 00 14 00 00
-            00 00 00 00 00 00 00 00 11 12 16 00 00 00 00 00
-            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-        </part>
     </rom>
 
     <!-- Index 3: Hiscore -->

@@ -6,7 +6,7 @@
 //    t80sv_z80w     z80w_i_t    / z80w_o_t     T80s with WAIT_n (BUSRQ_n inactive; core reset)
 //    t80sv_z80sed   z80sed_i_t  / z80sed_o_t   T80sed (BUSRQ_n inactive)
 //    t80sv_z80pa    z80pa_i_t   / z80pa_o_t    T80pa (inte = IFF1, REG bit 210)
-//    t80sv_z80pa85  z80pa85_i_t / z80pa85_o_t  T80pa Phoenix (8080 / 8085 RIM / SIM; BUSRQ_n inactive; core reset)
+//    t80sv_z80pa85  z80pa85_i_t / z80pa85_o_t  T80pa Phoenix (8080 / 8085 RIM / SIM / interrupts; BUSRQ_n inactive; core reset)
 //
 //  Parameters default to the fleet's settings; every module exposes the generics of the top it replaces.
 //  T80 (c) 2001-2002 Daniel Wallner; T80(b) MikeJ, TobiFlex, Sean Riddle; T80(c) v350 / 351 (c) 2018
@@ -55,7 +55,8 @@ t80sv #(.MODE(MODE), .T2WRITE(T2WRITE), .IOWAIT(IOWAIT), .BUS(0)) u (
     .nmi_n(i.nmi_n), .busrq_n(1'b1), .di(i.di), .out0(1'b0), .r800_mode(1'b0), .dirset(1'b0), .dir(212'd0),
     .i8080(1'b0), .i8085(1'b0), .rim_d(8'h00), .a(o_a), .dout(o_dout), .m1_n(o_m1_n), .mreq_n(o_mreq_n),
     .iorq_n(o_iorq_n), .rd_n(o_rd_n), .wr_n(o_wr_n), .rfsh_n(o_rfsh_n), .halt_n(), .busak_n(), .inte(), .stop(),
-    .reg_o(), .sod(), .doe(), .bus_oe(), .dbin(), .sync(), .vait(), .hlda()
+    .reg_o(), .sod(), .doe(), .bus_oe(), .dbin(), .sync(), .vait(), .hlda(),
+    .rst55(1'b0), .rst65(1'b0), .rst75(1'b0), .trap(1'b0)
 );
 assign o.a = o_a;
 assign o.dout = o_dout;
@@ -90,7 +91,8 @@ t80sv #(.MODE(MODE), .T2WRITE(T2WRITE), .IOWAIT(IOWAIT), .BUS(0)) u (
     .nmi_n(i.nmi_n), .busrq_n(1'b1), .di(i.di), .out0(1'b0), .r800_mode(1'b0), .dirset(1'b0), .dir(212'd0),
     .i8080(1'b0), .i8085(1'b0), .rim_d(8'h00), .a(o_a), .dout(o_dout), .m1_n(o_m1_n), .mreq_n(o_mreq_n),
     .iorq_n(o_iorq_n), .rd_n(o_rd_n), .wr_n(o_wr_n), .rfsh_n(o_rfsh_n), .halt_n(), .busak_n(), .inte(), .stop(),
-    .reg_o(), .sod(), .doe(), .bus_oe(), .dbin(), .sync(), .vait(), .hlda()
+    .reg_o(), .sod(), .doe(), .bus_oe(), .dbin(), .sync(), .vait(), .hlda(),
+    .rst55(1'b0), .rst65(1'b0), .rst75(1'b0), .trap(1'b0)
 );
 assign o.a = o_a;
 assign o.dout = o_dout;
@@ -126,7 +128,8 @@ t80sv #(.MODE(MODE), .T2WRITE(T2WRITE), .IOWAIT(IOWAIT), .BUS(0)) u (
     .nmi_n(i.nmi_n), .busrq_n(1'b1), .di(i.di), .out0(1'b0), .r800_mode(1'b0), .dirset(1'b0), .dir(212'd0),
     .i8080(1'b0), .i8085(1'b0), .rim_d(8'h00), .a(o_a), .dout(o_dout), .m1_n(o_m1_n), .mreq_n(o_mreq_n),
     .iorq_n(o_iorq_n), .rd_n(o_rd_n), .wr_n(o_wr_n), .rfsh_n(o_rfsh_n), .halt_n(), .busak_n(), .inte(), .stop(),
-    .reg_o(), .sod(), .doe(), .bus_oe(), .dbin(), .sync(), .vait(), .hlda()
+    .reg_o(), .sod(), .doe(), .bus_oe(), .dbin(), .sync(), .vait(), .hlda(),
+    .rst55(1'b0), .rst65(1'b0), .rst75(1'b0), .trap(1'b0)
 );
 assign o.a = o_a;
 assign o.dout = o_dout;
@@ -157,7 +160,8 @@ t80sv #(.MODE(0), .T2WRITE(1), .IOWAIT(1), .BUS(1)) u (
     .nmi_n(i.nmi_n), .busrq_n(1'b1), .di(i.di), .out0(1'b0), .r800_mode(1'b0), .dirset(1'b0), .dir(212'd0),
     .i8080(1'b0), .i8085(1'b0), .rim_d(8'h00), .a(o_a), .dout(o_dout), .m1_n(o_m1_n), .mreq_n(o_mreq_n),
     .iorq_n(o_iorq_n), .rd_n(o_rd_n), .wr_n(o_wr_n), .rfsh_n(o_rfsh_n), .halt_n(), .busak_n(), .inte(), .stop(),
-    .reg_o(), .sod(), .doe(), .bus_oe(), .dbin(), .sync(), .vait(), .hlda()
+    .reg_o(), .sod(), .doe(), .bus_oe(), .dbin(), .sync(), .vait(), .hlda(),
+    .rst55(1'b0), .rst65(1'b0), .rst75(1'b0), .trap(1'b0)
 );
 assign o.a = o_a;
 assign o.dout = o_dout;
@@ -193,7 +197,8 @@ t80sv #(.MODE(MODE), .BUS(2)) u (
     .dir(212'd0), .i8080(1'b0), .i8085(1'b0), .rim_d(8'h00), .a(o_a), .dout(o_dout), .m1_n(o_m1_n),
     .mreq_n(o_mreq_n), .iorq_n(o_iorq_n), .rd_n(o_rd_n), .wr_n(o_wr_n), .rfsh_n(o_rfsh_n), .halt_n(),
     .busak_n(o_busak_n), .inte(o_inte), .stop(), .reg_o(), .sod(), .doe(), .bus_oe(), .dbin(), .sync(), .vait(),
-    .hlda()
+    .hlda(),
+    .rst55(1'b0), .rst65(1'b0), .rst75(1'b0), .trap(1'b0)
 );
 assign o.a = o_a;
 assign o.dout = o_dout;
@@ -230,7 +235,8 @@ t80sv #(.MODE(MODE), .BUS(2)) u (
     .nmi_n(i.nmi_n), .busrq_n(1'b1), .di(i.di), .out0(1'b0), .r800_mode(1'b0), .dirset(1'b0), .dir(212'd0),
     .i8080(i.i8080), .i8085(i.i8085), .rim_d(i.rim_d), .a(o_a), .dout(o_dout), .m1_n(o_m1_n), .mreq_n(o_mreq_n),
     .iorq_n(o_iorq_n), .rd_n(o_rd_n), .wr_n(o_wr_n), .rfsh_n(o_rfsh_n), .halt_n(), .busak_n(), .inte(), .stop(),
-    .reg_o(), .sod(o_sod), .doe(), .bus_oe(), .dbin(), .sync(), .vait(), .hlda()
+    .reg_o(), .sod(o_sod), .doe(), .bus_oe(), .dbin(), .sync(), .vait(), .hlda(),
+    .rst55(i.rst55), .rst65(i.rst65), .rst75(i.rst75), .trap(i.trap)
 );
 assign o.a = o_a;
 assign o.dout = o_dout;

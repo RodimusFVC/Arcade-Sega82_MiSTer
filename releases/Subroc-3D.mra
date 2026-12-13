@@ -9,7 +9,7 @@
     <series>Subroc-3D</series>
     <year>1982</year>
     <manufacturer>Sega</manufacturer>
-    <category>Maze</category>
+    <category>Shooter</category>
 
     <setname>subroc3d</setname>
     <parent>subroc3d</parent>
@@ -39,6 +39,16 @@
         <dip name="Screen" bits="14" ids="Mono,Stereo"/>
         <dip name="Game" bits="15" ids="Endless,Normal"/>
     </switches>
+
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            06 00 00 00 FF FF 00 40 BF FF 80 80 80 00 01 80
+            00 00 02 01 00 00 00 00 04 03 05 13 16 16 12 11
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        </part>
+    </rom>
 
     <!-- Index 0: ROM -->
     <rom index="0" md5="none" zip="subroc3d.zip">
@@ -88,16 +98,6 @@
         <part crc="18ba6aad" name="epr-1437.prom-ic37"/>
         <part crc="3a0e659c" name="epr-1440.prom-ic40"/>
         <part crc="3d051668" name="epr-1439.prom-ic39"/>
-    </rom>
-
-    <!-- Index 1: Config -->
-    <rom index="1">
-        <part>
-            06 00 00 00 FF FF 00 40 BF FF 80 80 80 00 01 80
-            00 00 02 01 00 00 00 00 04 03 05 13 16 16 12 11
-            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-        </part>
     </rom>
 
     <!-- Index 5: Sound program -->

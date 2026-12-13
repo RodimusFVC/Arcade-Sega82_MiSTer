@@ -105,6 +105,7 @@ always @(posedge CLK_SYS) begin
 end
 
 wire game_vert = game_flags[4];
+wire dial_game = game_var == 8'd2 || game_var == 8'd4 || (game_var == 8'd1 && game_flags2[7]);   // wheel / dial games: turbo, monacogp, USB-board razmataz / ixion
 wire [15:0] hs_address;
 wire  [7:0] hs_data_in;
 wire  [7:0] hs_data_out;
@@ -140,6 +141,7 @@ localparam CONF_STR = {
 	"P1OGI,Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
 	"-;",
 	"H1P2,Game Options;",
+	"H6P2O[62:59],Wheel / Dial Speed,1.0x,0.75x,0.5x,0.25x,0.125x,1.25x,1.5x,2.0x,2.5x,3.0x,3.5x,4.0x,5.0x,6.0x,7.0x,8.0x;",
 	"H3P2-,Artwork (MAME layout views);",
 	"H3P2O[52:49],View,Off,View 1,View 2,View 3,View 4,View 5,View 6,View 7,View 8,View 9,View 10,View 11,View 12,View 13,View 14,View 15;",
 	"H3P2O[53],Backdrop,On,Off;",
@@ -177,7 +179,7 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
 
 	.buttons(buttons),
 	.status(status),
-	.status_menumask({game_vert, ~game_vert, ~art_avail, 1'b1, ~art_avail, direct_video}),
+	.status_menumask({~dial_game, game_vert, ~game_vert, ~art_avail, 1'b1, ~art_avail & ~dial_game, direct_video}),
 
 	.ioctl_download(ioctl_download),
 	.ioctl_upload(ioctl_upload),
@@ -338,6 +340,8 @@ ctl_port_map #(.NP(6), .IDW(6), .BASE_MODE(1)) port_map
 // joystick, so its dial keys are buttons 2 / 3 (keys Z / X on the original). flags2[7] = USB board set, [6:5] = 1 on ixion.
 wire       dial_ixion = game_flags2[7] && game_flags2[6:5] == 2'd1;
 wire       dial_turbo = game_var == 8'd2 || game_var == 8'd4;   // turbo, monacogp: wheel (sensitivity 50, key delta 10) + pedal
+// OSD Wheel / Dial Speed (fleet 16 steps, 0.125x-8x, 0 = 1.0x = the earlier fixed speed): status[62:59], osd_sens [61:59],
+// sens_fast [62]; shown on the wheel / dial games (turbo, monacogp, the USB-board dial games razmataz / ixion).
 reg        dial_vbl = 1'b0, mouse_seen = 1'b0;
 always @(posedge CLK_SYS) begin
 	dial_vbl   <= vblank;
@@ -347,7 +351,7 @@ wire [7:0] dial1, dial2;
 ctl_dial_mame u_dial1
 (
 	.clk(CLK_SYS), .reset(reset), .pause(pause_cpu), .frame(vblank & ~dial_vbl), .sens(dial_turbo ? 8'd64 : 8'd38),
-	.keyd(dial_turbo ? 8'd10 : 8'd15), .reverse(1'b0), .osd_sens(3'd0), .wheel(1'b0), .spinner(spinner_0),
+	.keyd(dial_turbo ? 8'd10 : 8'd15), .reverse(1'b0), .osd_sens(status[61:59]), .sens_fast(status[62]), .wheel(1'b0), .spinner(spinner_0),
 	.mouse_ev(mouse_seen != ps2_mouse[24]),
 	.mouse_d({ps2_mouse[4], ps2_mouse[15:8]}), .stick(joystick_r_analog_0[7:0]), .paddle(8'd0), .use_paddle(1'b0),
 	.dec(dial_ixion ? joystick_0[5] : dir1_raw[1]), .inc(dial_ixion ? joystick_0[6] : dir1_raw[0]), .pos(dial1)
@@ -355,13 +359,14 @@ ctl_dial_mame u_dial1
 ctl_dial_mame u_dial2
 (
 	.clk(CLK_SYS), .reset(reset), .pause(pause_cpu), .frame(vblank & ~dial_vbl), .sens(8'd38), .keyd(8'd15),
-	.reverse(1'b0), .osd_sens(3'd0), .wheel(1'b0), .spinner(spinner_1), .mouse_ev(1'b0), .mouse_d(9'd0),
+	.reverse(1'b0), .osd_sens(status[61:59]), .sens_fast(status[62]), .wheel(1'b0), .spinner(spinner_1), .mouse_ev(1'b0), .mouse_d(9'd0),
 	.stick(joystick_r_analog_1[7:0]), .paddle(8'd0), .use_paddle(1'b0),
 	.dec(dial_ixion ? joystick_1[5] : dir2_raw[1]), .inc(dial_ixion ? joystick_1[6] : dir2_raw[0]), .pos(dial2)
 );
 
 
-// turbo / monacogp accelerator (IPT_PEDAL, key delta 20): button 1 ramps it to full
+// turbo / monacogp / buckrog accelerator (IPT_PEDAL, key delta 20): button 1 ramps it to full (buckrog: read only with its
+// "Accel by" DIP on Pedal)
 wire [7:0] pedal;
 ctl_pedal #(.FULL(8'hFF), .RAMP(8'd20), .DZ(8'd8), .PAUSE_MODE(1)) u_pedal
 (
@@ -503,7 +508,7 @@ sega82_dispatcher board
 	.ce_pix(ce_pix),
 
 	.in_ports(in_ports),
-	.dial({dial_turbo ? pedal : dial2, dial1}),
+	.dial({(dial_turbo || game_var == 8'd5) ? pedal : dial2, dial1}),   // buckrog (5): [15:8] = pedal (was dial2)
 	.spr_req(spr_req), .spr_addr(spr_addr), .spr_q(spr_q), .spr_rdy(spr_rdy),
 
 	.ioctl_addr(ioctl_addr),

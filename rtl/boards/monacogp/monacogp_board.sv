@@ -24,7 +24,7 @@
 //  ROM: bank 0 port B = car PROMs PR-127-130 (by slot), bank 0 port A = PR-38 / PR-39 (alternate pixels, latched),
 //  banks 14-26 = PR-125, 126, 131, 132, 140, 141, 138, 139, 133, 136, 135, 134, 137 (one block each).
 //  Not built: the bridge (PR-140 / 141), rescue car (PR-138), gravel / slide (PR-128 skid car), bridge sign (sheets D / M only partly
-//  traced). No sound (oscillator board 96598-P not traced). CRT Flip: not available (the road and object counters
+//  traced). Sound: board 96598-P = 3 dsnd engines (tools/dsnd_monacogp.py). CRT Flip: not available (the road and object counters
 //  only run forwards; a flip needs a frame buffer).
 //============================================================================
 
@@ -56,6 +56,13 @@ module monacogp_board
     output logic        video_vblank,
 
     output logic signed [15:0] audio,
+
+    output chip_pool_pkg::dsnd_i_t    dsnd_0_i,
+    input  chip_pool_pkg::dsnd_o_t    dsnd_0_o,
+    output chip_pool_pkg::dsnd_i_t    dsnd_1_i,
+    input  chip_pool_pkg::dsnd_o_t    dsnd_1_o,
+    output chip_pool_pkg::dsnd_i_t    dsnd_2_i,
+    input  chip_pool_pkg::dsnd_o_t    dsnd_2_o,
 
     output ram_pool_pkg::pram_i_t [5:0] pr_i,
     input  ram_pool_pkg::pram_o_t [5:0] pr_o
@@ -873,6 +880,29 @@ always_comb begin
     pr_i[0].a_we   = sa == 10'd512 && wr_req;
 end
 
-assign audio = 16'sd0;
+/////////////////////////////  sound board inputs (96598-P connector, "(S)" pads)  /////////////////////////////
+
+// F-SOUND_n (sheet H IC25 74LS74: clocked by the other-car PROM enable, D = V8_n): here one whole line long after any
+// line an other car is drawn on, so the engines (one sample per 1014 clocks) never miss it
+logic fs_line = 1'b0, fs_hold = 1'b0;
+always_ff @(posedge clk) begin
+    if (line_tick) begin fs_hold <= fs_line; fs_line <= 1'b0; end
+    else if (ce7 && g_oc)  fs_line <= 1'b1;
+end
+// EX.CP (sheet A IC85 7411): V2 tone AND Vs/16 AND EX.SIGNAL
+wire ex_tone = V[1] & vs16 & ex_sig;
+wire mycar_on = game & ~explo_st;
+// byte 0: {MUTE (tilt / power-up one-shot), MY CAR SOUND ON, GAME, SHIFT, S-ACCE D-A}
+// byte 1: {-, -, HISCORE_n, F-SOUND_n, EX.CP, S-ACCI_n (crash), NON ROAD & POOL SLIP (spin), SLIP ZONE}
+wire [7:0] snd0 = {tclr, mycar_on, game, gear, acce};
+// F-SOUND only while GAME: D-7's 7400 #55 gates the trigger with a second input taken as GAME (#unverified); without it
+// the attract mode's other cars sounded
+wire [7:0] snd1 = {2'b00, 1'b1, ~(fs_hold & game), ex_tone, ~explo_st, acci, zone_slip};
+assign dsnd_0_i.src = {48'd0, snd1, snd0};
+assign dsnd_1_i.src = dsnd_0_i.src;
+assign dsnd_2_i.src = dsnd_0_i.src;
+wire signed [17:0] mix = $signed({{2{dsnd_0_o.out[15]}}, dsnd_0_o.out}) + $signed({{2{dsnd_1_o.out[15]}}, dsnd_1_o.out})
+                       + $signed({{2{dsnd_2_o.out[15]}}, dsnd_2_o.out});
+assign audio = (mix > 18'sd32767) ? 16'sd32767 : (mix < -18'sd32768) ? -16'sd32768 : mix[15:0];
 
 endmodule

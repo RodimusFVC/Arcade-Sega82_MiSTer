@@ -591,6 +591,7 @@ logic [ROM_BANKS-1:0][ROM_AWMAX-1:0] mgp_rom_a, mgp_rom_a2;
 logic        mgp_ce, mgp_hs, mgp_vs, mgp_hb, mgp_vb;
 logic  [7:0] mgp_r, mgp_g, mgp_b;
 logic signed [15:0] mgp_audio;
+chip_pool_pkg::dsnd_i_t    mgp_dsnd_0_i, mgp_dsnd_1_i, mgp_dsnd_2_i;
 
 logic mgp_reset = 1'b1;                                         // registered board reset
 always_ff @(posedge clk) mgp_reset <= reset | ~is_mgp;
@@ -602,6 +603,8 @@ monacogp_board monacogp
     .crt_flip(crt_flip), .h_adj(h_adj), .v_adj(v_adj),
     .video_r(mgp_r), .video_g(mgp_g), .video_b(mgp_b), .video_hs(mgp_hs), .video_vs(mgp_vs),
     .video_hblank(mgp_hb), .video_vblank(mgp_vb), .audio(mgp_audio),
+    .dsnd_0_i(mgp_dsnd_0_i), .dsnd_0_o(dsnd_0_o), .dsnd_1_i(mgp_dsnd_1_i), .dsnd_1_o(dsnd_1_o),
+    .dsnd_2_i(mgp_dsnd_2_i), .dsnd_2_o(dsnd_2_o),
     .pr_i(mgp_pr_i[5:0]), .pr_o(pool_o[5:0])
 );
 
@@ -611,9 +614,9 @@ assign mcs48_0_i   = is_zax ? zax_mcs48_0_i : '0;
 assign t8080se_0_i = is_stx ? stx_t8080se_0_i : '0;
 assign sn76489_0_i = is_zax ? zax_sn76489_0_i : '0;
 assign sn76489_1_i = is_zax ? zax_sn76489_1_i : '0;
-assign dsnd_0_i    = is_zax ? zax_dsnd_0_i : is_trb ? trb_dsnd_0_i : is_br ? br_dsnd_0_i : is_sr ? sr_dsnd_0_i : is_stx ? stx_dsnd_0_i : '0;
-assign dsnd_1_i    = is_zax ? zax_dsnd_1_i : is_trb ? trb_dsnd_1_i : is_br ? br_dsnd_1_i : is_sr ? sr_dsnd_1_i : is_stx ? stx_dsnd_1_i : '0;
-assign dsnd_2_i    = is_zax ? zax_dsnd_2_i : is_trb ? trb_dsnd_2_i : is_br ? br_dsnd_2_i : is_sr ? sr_dsnd_2_i : is_stx ? stx_dsnd_2_i : '0;
+assign dsnd_0_i    = is_zax ? zax_dsnd_0_i : is_trb ? trb_dsnd_0_i : is_br ? br_dsnd_0_i : is_sr ? sr_dsnd_0_i : is_stx ? stx_dsnd_0_i : is_mgp ? mgp_dsnd_0_i : '0;
+assign dsnd_1_i    = is_zax ? zax_dsnd_1_i : is_trb ? trb_dsnd_1_i : is_br ? br_dsnd_1_i : is_sr ? sr_dsnd_1_i : is_stx ? stx_dsnd_1_i : is_mgp ? mgp_dsnd_1_i : '0;
+assign dsnd_2_i    = is_zax ? zax_dsnd_2_i : is_trb ? trb_dsnd_2_i : is_br ? br_dsnd_2_i : is_sr ? sr_dsnd_2_i : is_stx ? stx_dsnd_2_i : is_mgp ? mgp_dsnd_2_i : '0;
 assign sega_decrypt_0_i = is_zax ? zax_sega_decrypt_0_i : is_br ? br_sega_decrypt_0_i : '0;
 always_comb begin
     i8279_0_i       = '0;

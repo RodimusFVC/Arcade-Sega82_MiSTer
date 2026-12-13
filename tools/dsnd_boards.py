@@ -12,7 +12,8 @@ B / C; turbo board: byte 0 / 1 / 2 = 8255 #2 ports A / B / C, byte 3 = sound PRO
 SW3:4 (dsnd_turbo.py); buckrog board: byte 0 / 1 = 8255 #1 ports A / B, byte 2 = the 14175 latches {HIT DIS0-2,
 ACC0-3} (dsnd_buckrog.py); subroc3d board: bytes 0-3 = the MISSILE / TORPEDO / FIGHTER / HIT latch pairs, byte 4 = 8255
 #1 port C (dsnd_subroc.py); stactics board: byte 0 = the sound latch lines, byte 1 = the 60A0-60E0 strobes + /PLAYER SHOT
-SOUND (dsnd_stactics.py). Bytes 5-7 = 0 (the master's OSD volume / Game Audio sources are not wired).
+SOUND (dsnd_stactics.py); monacogp board: byte 0 = {MUTE, MY CAR ON, GAME, SHIFT, S-ACCE D-A}, byte 1 = {-, -, HISCORE_n,
+F-SOUND_n, EX.CP, S-ACCI_n, NON ROAD & POOL SLIP, SLIP ZONE} (dsnd_monacogp.py). Bytes 5-7 = 0 (the master's OSD volume / Game Audio sources are not wired).
 """
 import sys
 from pathlib import Path
@@ -28,6 +29,7 @@ import dsnd_turbo                                           # noqa: E402
 import dsnd_buckrog                                         # noqa: E402
 import dsnd_subroc                                          # noqa: E402
 import dsnd_stactics                                        # noqa: E402
+import dsnd_monacogp                                        # noqa: E402
 
 BOARDS = {
     # Zaxxon sound (834-0214 IC Board A sheets 11-12): Zaxxon, Zaxxon (Japan) / Jackson, Super Zaxxon, Future Spy
@@ -46,9 +48,11 @@ BOARDS = {
     "subroc3d": dsnd_subroc.subroc,
     # Space Tactics Sound Board 116-0009 (spacetactics.pdf pages 55-59)
     "stactics": dsnd_stactics.stactics,
+    # Monaco GP Sound Board 96598-P (MonacoGP.pdf p15-21): Monaco GP (both sets)
+    "monacogp": dsnd_monacogp.monacogp,
 }
 CLOCK = {"turbo": dsnd_turbo.CLOCK, "buckroge": dsnd_buckrog.CLOCK, "buckrogu": dsnd_buckrog.CLOCK, "subroc3d": dsnd_subroc.CLOCK,
-         "stactics": dsnd_stactics.CLOCK}                         # clock set per machine (default zaxxon 48.66 MHz)
+         "stactics": dsnd_stactics.CLOCK, "monacogp": dsnd_monacogp.CLOCK}                         # clock set per machine (default zaxxon 48.66 MHz)
 TICK = 1014
 
 

@@ -6,10 +6,10 @@
     <version></version>
     <alternative></alternative>
     <platform></platform>
-    <series>Buck Rogers: Planet Of Zoom</series>
+    <series>Buck Rogers</series>
     <year>1982</year>
     <manufacturer>Sega</manufacturer>
-    <category>Maze</category>
+    <category>Shooter</category>
 
     <setname>zoom909</setname>
     <parent>buckrog</parent>
@@ -41,6 +41,16 @@
         <dip name="Cabinet" bits="15" ids="Upright,Cockpit" values="1,0"/>
     </switches>
 
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            05 00 00 01 FF FF C0 92 FF FF 80 80 00 01 80 80
+            00 00 00 14 06 07 02 01 03 04 05 13 16 16 12 11
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        </part>
+    </rom>
+
     <!-- Index 0: ROM -->
     <rom index="0" md5="none" zip="zoom909.zip|buckrog.zip">
         <part crc="0d58b154" name="epr-5200.cpu-ic66"/>
@@ -71,16 +81,6 @@
         <part crc="d181fed2" name="epr-5211.prom-ic74"/>
         <part crc="f5dacc53" name="epr-5215.prom-ic91"/>
         <part crc="68306dd6" name="epr-5214.prom-ic90"/>
-    </rom>
-
-    <!-- Index 1: Config -->
-    <rom index="1">
-        <part>
-            05 00 00 01 FF FF C0 92 FF FF 80 80 00 01 80 80
-            00 00 00 14 06 07 02 01 03 04 05 13 16 16 12 11
-            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-        </part>
     </rom>
 
     <!-- Index 5: Sound program -->

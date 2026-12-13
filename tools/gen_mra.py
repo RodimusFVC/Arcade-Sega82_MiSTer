@@ -42,7 +42,13 @@ class Core(mra_lib.Core):
     RBF = "Sega82"
     DRIVERS = ["zaxxon.cpp", "turbo.cpp", "stactics.cpp", "monacogp.cpp"]
     PER_DRIVER = True
-    SERIES_BY_PARENT = {"monacogp": ("Monaco GP", "Driving")}
+    # <series> / <category> per parent (was the mra_lib default "Maze" on all but Monaco GP)
+    SERIES_BY_PARENT = {"monacogp": ("Monaco GP", "Driving"), "zaxxon": ("Zaxxon", "Shooter"),
+                        "szaxxon": ("Super Zaxxon", "Shooter"), "futspy": ("Future Spy", "Shooter"),
+                        "congo": ("Congo Bongo", "Platform"), "razmataz": ("Razzmatazz", "Shooter"),
+                        "ixion": ("Ixion", "Shooter"), "turbo": ("Turbo", "Driving"),
+                        "subroc3d": ("Subroc-3D", "Shooter"), "buckrog": ("Buck Rogers", "Shooter"),
+                        "stactics": ("Space Tactics", "Shooter")}
     MACRO_HEADERS = []
     CLK_HZ, FRAME_HZ = 48_660_000, 48_660_000 / 8 / (384 * 264)   # zaxxon clock set; per board: HS_CLOCK / hiscore_xml
     ART_NATIVE = (256, 224)

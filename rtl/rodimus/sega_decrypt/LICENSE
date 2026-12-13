@@ -9,6 +9,12 @@ Upstream attribution
     authors      : Nicola Salmoria, David Haywood (MAME copyright-holders)
     license      : BSD-3-Clause
 
+  verify/gen_sega_decrypt.py, verify/sega_decrypt_ref.h (generated), verify/tb_sega_decrypt.cpp, verify/Makefile
+    the reference header carries MAME's decode() / sega_decode_317() / decrypt() text from the two files above
+    (authors as above) and BIT / bitswap from MAME src/lib/util/coretmpl.h
+    authors      : Aaron Giles, Vas Crabb (MAME copyright-holders)
+    license      : BSD-3-Clause
+
   (MAME's file headers name the copyright holders but give no year, so none is stated below.)
 
 Everything in this chip folder is distributed under the BSD 3-Clause License below.
@@ -19,6 +25,8 @@ BSD 3-Clause License
 Copyright (c) 2026 Rodimus
 Copyright (c) Nicola Salmoria
 Copyright (c) David Haywood
+Copyright (c) Aaron Giles
+Copyright (c) Vas Crabb
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are

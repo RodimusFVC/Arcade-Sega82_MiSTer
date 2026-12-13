@@ -6,7 +6,7 @@
 //
 //  T80 (c) 2001-2002 Daniel Wallner; T80(b) MikeJ, TobiFlex, Sean Riddle; T80(c) v350 / 351 (c) 2018
 //  Sorgelig and contributors (MiSTer-devel lineage); T80a bus timing by Fabio Belavenuto and Charlie Ingley.
-//  Phoenix core additions (I8080 / I8085 / RIM_D / SOD on t80sv_T80pa) by Rodimus.
+//  Phoenix core additions (I8080 / I8085 / RIM_D / SOD on t80sv_T80pa) by Rodimus; 8085 interrupt pins 2026-12-04.
 //  Copyright (C) 2026 Rodimus  (SystemVerilog translation; Phoenix 8080 / 8085 additions)
 //  Based on T80 (VHDL):
 //    Copyright (c) 2001-2002 Daniel Wallner (jesus@opencores.org). All rights reserved.
@@ -60,7 +60,8 @@ t80sv #(.MODE(Mode), .T2WRITE(T2Write), .IOWAIT(IOWait), .BUS(0)) u (
     .busrq_n(BUSRQ_n), .di(DI), .out0(OUT0), .r800_mode(1'b0), .dirset(1'b0), .dir(212'd0), .i8080(1'b0), .i8085(1'b0),
     .rim_d(8'h00), .a(A), .dout(DO), .m1_n(M1_n), .mreq_n(MREQ_n), .iorq_n(IORQ_n), .rd_n(RD_n), .wr_n(WR_n),
     .rfsh_n(RFSH_n), .halt_n(HALT_n), .busak_n(BUSAK_n), .inte(), .stop(), .reg_o(), .sod(), .doe(), .bus_oe(),
-    .dbin(), .sync(), .vait(), .hlda()
+    .dbin(), .sync(), .vait(), .hlda(),
+    .rst55(1'b0), .rst65(1'b0), .rst75(1'b0), .trap(1'b0)
 );
 endmodule
 
@@ -93,7 +94,8 @@ t80sv #(.MODE(Mode), .T2WRITE(T2Write), .IOWAIT(IOWait), .BUS(0)) u (
     .nmi_n(NMI_n), .busrq_n(BUSRQ_n), .di(DI), .out0(1'b0), .r800_mode(1'b0), .dirset(1'b0), .dir(212'd0),
     .i8080(1'b0), .i8085(1'b0), .rim_d(8'h00), .a(A), .dout(DO), .m1_n(M1_n), .mreq_n(MREQ_n), .iorq_n(IORQ_n),
     .rd_n(RD_n), .wr_n(WR_n), .rfsh_n(RFSH_n), .halt_n(HALT_n), .busak_n(BUSAK_n), .inte(), .stop(), .reg_o(),
-    .sod(), .doe(), .bus_oe(), .dbin(), .sync(), .vait(), .hlda()
+    .sod(), .doe(), .bus_oe(), .dbin(), .sync(), .vait(), .hlda(),
+    .rst55(1'b0), .rst65(1'b0), .rst75(1'b0), .trap(1'b0)
 );
 endmodule
 
@@ -122,7 +124,8 @@ t80sv #(.MODE(0), .T2WRITE(1), .IOWAIT(1), .BUS(1)) u (
     .nmi_n(NMI_n), .busrq_n(BUSRQ_n), .di(DI), .out0(1'b0), .r800_mode(1'b0), .dirset(1'b0), .dir(212'd0),
     .i8080(1'b0), .i8085(1'b0), .rim_d(8'h00), .a(A), .dout(DO), .m1_n(M1_n), .mreq_n(MREQ_n), .iorq_n(IORQ_n),
     .rd_n(RD_n), .wr_n(WR_n), .rfsh_n(RFSH_n), .halt_n(HALT_n), .busak_n(BUSAK_n), .inte(), .stop(), .reg_o(),
-    .sod(), .doe(), .bus_oe(), .dbin(), .sync(), .vait(), .hlda()
+    .sod(), .doe(), .bus_oe(), .dbin(), .sync(), .vait(), .hlda(),
+    .rst55(1'b0), .rst65(1'b0), .rst75(1'b0), .trap(1'b0)
 );
 endmodule
 
@@ -159,11 +162,13 @@ t80sv #(.MODE(Mode), .BUS(2)) u (
     .nmi_n(NMI_n), .busrq_n(BUSRQ_n), .di(DI), .out0(OUT0), .r800_mode(R800_mode), .dirset(DIRSet), .dir(DIR),
     .i8080(1'b0), .i8085(1'b0), .rim_d(8'h00), .a(A), .dout(DO), .m1_n(M1_n), .mreq_n(MREQ_n), .iorq_n(IORQ_n),
     .rd_n(RD_n), .wr_n(WR_n), .rfsh_n(RFSH_n), .halt_n(HALT_n), .busak_n(BUSAK_n), .inte(), .stop(), .reg_o(REG),
-    .sod(), .doe(), .bus_oe(), .dbin(), .sync(), .vait(), .hlda()
+    .sod(), .doe(), .bus_oe(), .dbin(), .sync(), .vait(), .hlda(),
+    .rst55(1'b0), .rst65(1'b0), .rst75(1'b0), .trap(1'b0)
 );
 endmodule
 
-// T80pa with the Phoenix core additions: I8080 (8080 mode on a Mode 0 build), I8085 RIM / SIM, RIM_D, SOD
+// T80pa with the Phoenix core additions: I8080 (8080 mode on a Mode 0 build), I8085 RIM / SIM, RIM_D (bit 7 = SID),
+// SOD, 8085 interrupt pins RST55 / RST65 / RST75 / TRAP (active high, unconnected = 0)
 module t80sv_T80pa_phx #(
     parameter int Mode = 0
 ) (
@@ -194,14 +199,19 @@ module t80sv_T80pa_phx #(
     input  tri0  I8080,
     input  tri0  I8085,
     input  tri0  [7:0] RIM_D,
-    output logic         SOD
+    output logic         SOD,
+    input  tri0  RST55,
+    input  tri0  RST65,
+    input  tri0  RST75,
+    input  tri0  TRAP
 );
 t80sv #(.MODE(Mode), .BUS(2)) u (
     .clk(CLK), .reset_n(RESET_n), .cen(1'b0), .cen_p(CEN_p), .cen_n(CEN_n), .wait_n(WAIT_n), .int_n(INT_n),
     .nmi_n(NMI_n), .busrq_n(BUSRQ_n), .di(DI), .out0(OUT0), .r800_mode(R800_mode), .dirset(DIRSet), .dir(DIR),
     .i8080(I8080), .i8085(I8085), .rim_d(RIM_D), .a(A), .dout(DO), .m1_n(M1_n), .mreq_n(MREQ_n), .iorq_n(IORQ_n),
     .rd_n(RD_n), .wr_n(WR_n), .rfsh_n(RFSH_n), .halt_n(HALT_n), .busak_n(BUSAK_n), .inte(), .stop(), .reg_o(REG),
-    .sod(SOD), .doe(), .bus_oe(), .dbin(), .sync(), .vait(), .hlda()
+    .sod(SOD), .doe(), .bus_oe(), .dbin(), .sync(), .vait(), .hlda(),
+    .rst55(RST55), .rst65(RST65), .rst75(RST75), .trap(TRAP)
 );
 endmodule
 
@@ -230,7 +240,8 @@ t80sv #(.MODE(Mode), .T2WRITE(T2Write), .IOWAIT(0), .BUS(3)) u (
     .nmi_n(1'b1), .busrq_n(HOLD), .di(DI), .out0(1'b0), .r800_mode(1'b0), .dirset(1'b0), .dir(212'd0),
     .i8080(1'b0), .i8085(1'b0), .rim_d(8'h00), .a(A), .dout(DO), .m1_n(), .mreq_n(), .iorq_n(), .rd_n(),
     .wr_n(WR_n), .rfsh_n(), .halt_n(), .busak_n(), .inte(INTE), .stop(), .reg_o(), .sod(), .doe(), .bus_oe(),
-    .dbin(DBIN), .sync(SYNC), .vait(VAIT), .hlda(HLDA)
+    .dbin(DBIN), .sync(SYNC), .vait(VAIT), .hlda(HLDA),
+    .rst55(1'b0), .rst65(1'b0), .rst75(1'b0), .trap(1'b0)
 );
 endmodule
 
@@ -264,7 +275,8 @@ t80sv #(.MODE(3), .T2WRITE(T2Write), .IOWAIT(IOWait), .BUS(4), .Flag_S(0), .Flag
     .nmi_n(NMI_n), .busrq_n(BUSRQ_n), .di(DI), .out0(1'b0), .r800_mode(1'b0), .dirset(1'b0), .dir(212'd0),
     .i8080(1'b0), .i8085(1'b0), .rim_d(8'h00), .a(A), .dout(DO), .m1_n(M1_n), .mreq_n(MREQ_n), .iorq_n(IORQ_n),
     .rd_n(RD_n), .wr_n(WR_n), .rfsh_n(RFSH_n), .halt_n(HALT_n), .busak_n(BUSAK_n), .inte(), .stop(STOP),
-    .reg_o(), .sod(), .doe(), .bus_oe(), .dbin(), .sync(), .vait(), .hlda()
+    .reg_o(), .sod(), .doe(), .bus_oe(), .dbin(), .sync(), .vait(), .hlda(),
+    .rst55(1'b0), .rst65(1'b0), .rst75(1'b0), .trap(1'b0)
 );
 endmodule
 
@@ -299,7 +311,8 @@ t80sv #(.MODE(Mode), .IOWAIT(IOWait), .BUS(5)) u (
     .nmi_n(NMI_n), .busrq_n(BUSRQ_n), .di(D), .out0(1'b0), .r800_mode(R800_mode), .dirset(1'b0), .dir(212'd0),
     .i8080(1'b0), .i8085(1'b0), .rim_d(8'h00), .a(a_i), .dout(do_i), .m1_n(M1_n), .mreq_n(mreq_n_i),
     .iorq_n(iorq_n_i), .rd_n(rd_n_i), .wr_n(wr_n_i), .rfsh_n(rfsh_n_i), .halt_n(HALT_n), .busak_n(BUSAK_n),
-    .inte(), .stop(), .reg_o(), .sod(), .doe(doe), .bus_oe(bus_oe), .dbin(), .sync(), .vait(), .hlda()
+    .inte(), .stop(), .reg_o(), .sod(), .doe(doe), .bus_oe(bus_oe), .dbin(), .sync(), .vait(), .hlda(),
+    .rst55(1'b0), .rst65(1'b0), .rst75(1'b0), .trap(1'b0)
 );
 assign MREQ_n = bus_oe ? mreq_n_i : 1'bz;
 assign IORQ_n = bus_oe ? iorq_n_i : 1'bz;
@@ -337,7 +350,8 @@ t80sv #(.MODE(Mode), .BUS(6)) u (
     .nmi_n(NMI_n), .busrq_n(BUSRQ_n), .di(DI), .out0(1'b0), .r800_mode(1'b0), .dirset(1'b0), .dir(212'd0),
     .i8080(1'b0), .i8085(1'b0), .rim_d(8'h00), .a(A), .dout(DO), .m1_n(M1_n), .mreq_n(MREQ_n), .iorq_n(IORQ_n),
     .rd_n(RD_n), .wr_n(WR_n), .rfsh_n(RFSH_n), .halt_n(HALT_n), .busak_n(BUSAK_n), .inte(), .stop(), .reg_o(),
-    .sod(), .doe(DOE), .bus_oe(), .dbin(), .sync(), .vait(), .hlda()
+    .sod(), .doe(DOE), .bus_oe(), .dbin(), .sync(), .vait(), .hlda(),
+    .rst55(1'b0), .rst65(1'b0), .rst75(1'b0), .trap(1'b0)
 );
 endmodule
 
@@ -389,11 +403,12 @@ t80sv_core #(.MODE(Mode), .IOWAIT(IOWait), .Flag_C(Flag_C), .Flag_N(Flag_N), .Fl
     .M1_n(M1_n), .IORQ(IORQ), .NoRead(NoRead), .Write(Write), .RFSH_n(RFSH_n), .HALT_n(HALT_n), .BUSAK_n(BUSAK_n),
     .A(A), .DInst(DInst), .DI(DI), .DO(DO), .MC(MC), .TS(TS), .IntCycle_n(IntCycle_n), .IntE(IntE), .Stop(Stop),
     .R800_mode(R800_mode), .out0(out0), .REG(REG), .DIRSet(DIRSet), .DIR(DIR), .I8080(1'b0), .I8085(1'b0),
-    .RIM_D(8'h00), .SOD()
+    .RIM_D(8'h00), .SOD(),
+    .RST55(1'b0), .RST65(1'b0), .RST75(1'b0), .TRAP(1'b0)
 );
 endmodule
 
-// T80 entity of the Phoenix copy: Mode_g generic, runtime I8080 / I8085 / RIM_D, SOD
+// T80 entity of the Phoenix copy: Mode_g generic, runtime I8080 / I8085 / RIM_D, SOD, 8085 interrupt pins
 module t80sv_T80_phx #(
     parameter int Mode_g = 0,
     parameter int IOWait = 0,
@@ -437,7 +452,11 @@ module t80sv_T80_phx #(
     input  tri0  I8080,
     input  tri0  I8085,
     input  tri0  [7:0] RIM_D,
-    output logic         SOD
+    output logic         SOD,
+    input  tri0  RST55,
+    input  tri0  RST65,
+    input  tri0  RST75,
+    input  tri0  TRAP
 );
 t80sv_core #(.MODE(Mode_g), .IOWAIT(IOWait), .Flag_C(Flag_C), .Flag_N(Flag_N), .Flag_P(Flag_P), .Flag_X(Flag_X),
              .Flag_H(Flag_H), .Flag_Y(Flag_Y), .Flag_Z(Flag_Z), .Flag_S(Flag_S)) u0 (
@@ -445,6 +464,6 @@ t80sv_core #(.MODE(Mode_g), .IOWAIT(IOWait), .Flag_C(Flag_C), .Flag_N(Flag_N), .
     .M1_n(M1_n), .IORQ(IORQ), .NoRead(NoRead), .Write(Write), .RFSH_n(RFSH_n), .HALT_n(HALT_n), .BUSAK_n(BUSAK_n),
     .A(A), .DInst(DInst), .DI(DI), .DO(DO), .MC(MC), .TS(TS), .IntCycle_n(IntCycle_n), .IntE(IntE), .Stop(Stop),
     .R800_mode(R800_mode), .out0(out0), .REG(REG), .DIRSet(DIRSet), .DIR(DIR), .I8080(I8080), .I8085(I8085),
-    .RIM_D(RIM_D), .SOD(SOD)
+    .RIM_D(RIM_D), .SOD(SOD), .RST55(RST55), .RST65(RST65), .RST75(RST75), .TRAP(TRAP)
 );
 endmodule

@@ -9,7 +9,7 @@
     <series>Congo Bongo</series>
     <year>1983</year>
     <manufacturer>Sega</manufacturer>
-    <category>Maze</category>
+    <category>Platform</category>
 
     <setname>tiptop</setname>
     <parent>congo</parent>
@@ -39,6 +39,16 @@
         <dip name="Coin A" bits="28,31" ids="4C/1C,3C/1C,2C/1C,2C/1C 5C/3C 6C/4C,2C/1C 3C/2C 4C/3C,1C/1C,1C/1C 5C/6C,1C/1C 4C/5C,1C/1C 2C/3C,1C/2C,1C/2C 5C/11C,1C/2C 4C/9C,1C/3C,1C/4C,1C/5C,1C/6C" values="15,7,11,6,10,3,2,12,4,13,8,0,5,9,1,14"/>
     </switches>
 
+    <!-- Index 1: Config -->
+    <rom index="1">
+        <part>
+            01 90 00 0D 00 00 00 F8 77 33 00 01 80 80 02 03
+            04 03 01 02 05 00 00 00 0C 0B 09 0A 0D 00 00 00
+            00 00 13 14 00 00 00 00 11 12 16 00 00 00 00 00
+            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        </part>
+    </rom>
+
     <!-- Index 0: ROM -->
     <rom index="0" md5="none" zip="tiptop.zip|congo.zip">
         <part crc="15e3377a" name="tip_top_rom_12.u78"/>
@@ -61,16 +71,6 @@
         <part crc="f27a9407" name="tip_top_rom_10.u95"/>
         <part crc="5024e673" name="tip_top_rom_17.u11"/>
         <part crc="56b9f1ba" name="mr018.u68"/>
-    </rom>
-
-    <!-- Index 1: Config -->
-    <rom index="1">
-        <part>
-            01 90 00 0D 00 00 00 F8 77 33 00 01 80 80 02 03
-            04 03 01 02 05 00 00 00 0C 0B 09 0A 0D 00 00 00
-            00 00 13 14 00 00 00 00 11 12 16 00 00 00 00 00
-            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-        </part>
     </rom>
 
     <!-- Index 5: Sound program -->
